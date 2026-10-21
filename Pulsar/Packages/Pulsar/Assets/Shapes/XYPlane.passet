@@ -2,8 +2,8 @@
     "Bounds": {
         "Extent": {
             "x": 0.5,
-            "y": 0.0,
-            "z": 0.5
+            "y": 0.5,
+            "z": 0.0
         },
         "Origin": {
             "x": 0.0,
@@ -15,4 +15,5 @@
     "MaterialNames": [
         "lambert1"
     ]
+, "Sections": { "Offset": 0, "Size": 285 }
 }

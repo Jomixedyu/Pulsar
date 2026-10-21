@@ -2,7 +2,7 @@
     "Bounds": {
         "Extent": {
             "x": 0.5,
-            "y": 0.5,
+            "y": 0.0,
             "z": 0.5
         },
         "Origin": {
@@ -10,9 +10,10 @@
             "y": 0.0,
             "z": 0.0
         },
-        "Sphere": 0.8660253882408142
+        "Sphere": 0.7071067690849304
     },
     "MaterialNames": [
         "lambert1"
     ]
+, "Sections": { "Offset": 0, "Size": 381 }
 }

@@ -1,5 +1,5 @@
 {
-    "ChannelCount": 3,
+    "ChannelCount": 4,
     "CompressedFormat": "MaskRGBA_Compressed",
     "IsCompressedNativeData": true,
     "IsSRGB": false,
@@ -7,4 +7,5 @@
         "x": 16,
         "y": 16
     }
+, "m_originMemory": { "Offset": 0, "Size": 90 }
 }
