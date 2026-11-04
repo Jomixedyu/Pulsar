@@ -16,15 +16,17 @@ namespace pulsar
         // 未来可以加 overrides
     };
 
-    class NodeCollection : public AssetObject, public ISceneObjectFinder
+    class NodeCollection : public AssetObject
     {
         CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::NodeCollection, AssetObject)
     public:
 
-        virtual ObjectPtr<SceneObject> FindSceneObject(guid_t sceneObjId) const override;
-        virtual void AddSceneObjectToFinder(const guid_t& guid, const ObjectPtr<SceneObject>& obj) override;
+        ObjectPtr<SceneObject> FindSceneObject(guid_t sceneObjId) const;
+        void RegisterSceneObject(const guid_t& guid, const ObjectPtr<SceneObject>& obj);
+        void ResolveSceneObjectReferences(Object& object) const;
+        void SetSerializationSourceCollectionGuid(const guid_t& guid) { m_serializationSourceCollectionGuid = guid; }
 
-        void Serialize(AssetSerializer* s) override;
+        void Serialize(ser::Archive& s) override;
 
         void OnDestroy() override;
 
@@ -98,6 +100,7 @@ namespace pulsar
         List_sp<ObjectHandle> m_collectionHandles;
 
         hash_map<guid_t, ObjectPtr<SceneObject>> m_guidToNode;
+        guid_t m_serializationSourceCollectionGuid;
 
         // 模板实例列表，序列化进场景文件
         array_list<TemplateInstanceInfo> m_templateInstances;

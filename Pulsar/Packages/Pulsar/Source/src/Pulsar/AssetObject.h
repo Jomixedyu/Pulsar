@@ -4,7 +4,7 @@
 #include <CoreLib/Guid.h>
 #include <CoreLib/sser.hpp>
 #include <CoreLib.Serialization/DataSerializer.h>
-#include <CoreLib.Serialization/ObjectSerializer.h>
+#include <Pulsar/ObjectSerialization.h>
 #include <iostream>
 #include <fstream>
 #include <filesystem>
@@ -33,76 +33,6 @@ namespace pulsar
         const char* m_instantiatePath = nullptr;
     };
 
-    struct AssetSerializer
-    {
-        // 磁盘文件模式：懒打开 .pba 文件
-        AssetSerializer(ser::VarientRef obj, std::filesystem::path binaryPath, bool isWrite, bool editorData)
-            : Object(std::move(obj)),
-              m_binaryPath(std::move(binaryPath)),
-              IsWrite(isWrite),
-              HasEditorData(editorData)
-        {
-        }
-
-        // 内存流模式：直接使用外部提供的流（用于资产克隆等场景）
-        AssetSerializer(ser::VarientRef obj, std::iostream& externalStream, bool isWrite, bool editorData)
-            : Object(std::move(obj)),
-              m_externalStream(&externalStream),
-              IsWrite(isWrite),
-              HasEditorData(editorData)
-        {
-        }
-
-        AssetSerializer(const AssetSerializer&) = delete;
-        AssetSerializer(AssetSerializer&&) = delete;
-
-        // 懒访问器：首次调用时按需打开/创建 .pba 文件
-        std::iostream& GetStream()
-        {
-            // 内存流模式
-            if (m_externalStream)
-                return *m_externalStream;
-
-            // 磁盘文件懒初始化
-            if (!m_stream)
-            {
-                if (IsWrite)
-                {
-                    m_stream = std::make_unique<std::fstream>(
-                        m_binaryPath, std::ios::out | std::ios::trunc | std::ios::binary);
-                }
-                else
-                {
-                    m_stream = std::make_unique<std::fstream>(
-                        m_binaryPath, std::ios::in | std::ios::binary);
-                }
-            }
-            return *m_stream;
-        }
-
-        // 查询流是否可用
-        bool HasStream() const
-        {
-            if (m_externalStream)
-                return true;
-            if (IsWrite)
-                return m_stream != nullptr;
-            else
-                return std::filesystem::exists(m_binaryPath);
-        }
-
-    public:
-        ser::VarientRef Object;
-        OSPlatform Platform;
-        bool CookedOnly;
-        const bool IsWrite;
-        const bool HasEditorData;
-
-    private:
-        std::filesystem::path m_binaryPath;
-        std::unique_ptr<std::fstream> m_stream;
-        std::iostream* m_externalStream = nullptr;
-    };
 
     class ImportedFileInfo : public Object
     {
@@ -133,11 +63,15 @@ namespace pulsar
     public:
         void AssetConstruct(guid_t guid = {});
 
-        virtual void Serialize(AssetSerializer* s);
         virtual bool CanInstantiateAsset() const
         {
             return true;
         }
+
+        // Asset classes own their .pa format; the base implementation is a
+        // deliberate no-op so `base::Serialize(s)` stays safe in custom
+        // serializers. Reflection-driven data assets call ObjectBase::Serialize.
+        void Serialize(ser::Archive& s) override {}
 
         virtual void OnCollectAssetDependencies(array_list<guid_t>& deps)
         {
@@ -160,14 +94,14 @@ namespace pulsar
 
     protected:
 #ifdef WITH_EDITOR
-        CORELIB_REFL_DECL_FIELD(m_importFiles);
+        CORELIB_REFL_DECL_FIELD(m_importFiles, new NoSerializableAttribtue());
         List_sp<ImportedFileInfo_sp> m_importFiles;
 #endif
 
-        CORELIB_REFL_DECL_FIELD(m_tags);
+        CORELIB_REFL_DECL_FIELD(m_tags, new NoSerializableAttribtue());
         List_sp<String_sp> m_tags;
 
-        CORELIB_REFL_DECL_FIELD(m_assetGuid);
+        CORELIB_REFL_DECL_FIELD(m_assetGuid, new NoSerializableAttribtue());
         guid_t m_assetGuid;
     };
     DECL_PTR(AssetObject);
@@ -412,6 +346,7 @@ namespace pulsar
         {
             if (ManagedPtr == ptr.ManagedPtr)
                 return *this;
+            Decref();
             ManagedPtr = ptr.ManagedPtr;
             ptr.ManagedPtr = nullptr;
             return *this;
@@ -603,4 +538,39 @@ namespace pulsar
             return AssetGuid.to_string();
         }
     };
+// ---- serialization for asset references (ADL: found via the pulsar namespace) ----
+template<typename T>
+void ReadWriteArchiveValue(jxcorlib::ser::Archive s, RCPtr<T>& v)
+{
+    if (s.IsWriting())
+    {
+        if (!v)
+        {
+            s.WriteNull();
+            return;
+        }
+        std::string str = v->GetAssetGuid().to_string();
+        s.Write(str);
+        return;
+    }
+    if (s.IsNull())
+    {
+        s.ReadNull();
+        v = nullptr;
+        return;
+    }
+    if (s.Type() != jxcorlib::ser::ArchiveValueType::String) return;
+    std::string str;
+    if (!s.TryRead(str)) return;
+    if (str.empty())
+    {
+        v = nullptr;
+        return;
+    }
+    const guid_t guid = guid_t::parse(str);
+    if (!guid) return;
+    auto resolved = cast<T>(ResolveAssetReference(guid));
+    if (!resolved) return;
+    v = std::move(resolved);
+}
 }

@@ -33,7 +33,6 @@ namespace pulsar
 
     class SkinnedMesh : public Mesh
     {
-        friend class SkinnedMeshAssetSerializer;
         CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::SkinnedMesh, Mesh);
         CORELIB_CLASS_ATTR(new AssetIconAttribute("PulsarEd/Icons/skinnedmesh.png"))
     public:
@@ -44,7 +43,7 @@ namespace pulsar
     public:
         static gfx::GFXVertexLayoutDescription StaticGetVertexLayout();
 
-        virtual void Serialize(AssetSerializer* s) override;
+        virtual void Serialize(ser::Archive& s) override;
 
         static RCPtr<SkinnedMesh> StaticCreate(
             string_view                      name,

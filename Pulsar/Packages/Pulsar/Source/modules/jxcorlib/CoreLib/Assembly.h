@@ -14,6 +14,7 @@ namespace jxcorlib
         static Assembly* FindAssemblyByName(string_view name);
         static void UnloadAssemblyByName(string_view name);
         static Type* GlobalFindType(string_view name);
+        static Type* FindTypeByAssemblyQualifiedName(string_view qualifiedName);
         static array_list<Assembly*> GetAssemblies();
         static array_list<Type*> GlobalSearchType(Type* baseType);
     };

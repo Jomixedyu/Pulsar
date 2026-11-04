@@ -25,7 +25,7 @@ namespace jxcorlib
     namespace FileUtil
     {
         std::string ReadAllText(const std::filesystem::path& path);
-        void WriteAllText(const std::filesystem::path&, std::string_view content);
+        bool WriteAllText(const std::filesystem::path&, std::string_view content);
         std::vector<uint8_t> ReadAllBytes(const std::filesystem::path& path);
         void WriteAllBytes(const std::filesystem::path& path, char* data, size_t len);
     }

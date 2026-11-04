@@ -415,7 +415,6 @@ namespace pulsared
             pulsar::BuiltinShaderPrograms::Instance().Initialize_AnyThread(
                 LoadBuiltinShader("Pulsar/Shaders/Pending"),
                 LoadBuiltinShader("Pulsar/Shaders/Error"));
-
             Logger::Log("BuiltinShaderPrograms initialized");
         }
 

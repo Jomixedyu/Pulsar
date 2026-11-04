@@ -1,9 +1,8 @@
 {
+    "Dependencies": [],
     "ExtraFiles": {},
     "Guid": "cb5158753e00d2438a7ea257e9aa44e7",
     "Tags": {},
     "Type": "pulsar::Texture2D",
-	"Dependencies": [
-		
-	]
+    "WeakDependencies": {}
 }

@@ -7,13 +7,12 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // 参数类型
     // -----------------------------------------------------------------------
-    enum class AnimatorParamType
-    {
-        Bool    = 0,
-        Int     = 1,
-        Float   = 2,
-        Trigger = 3,   // 一次性触发，消费后自动重置
-    };
+    CORELIB_DEF_ENUM(AssemblyObject_pulsar, pulsar,
+        AnimatorParamType,
+        Bool,
+        Int,
+        Float,
+        Trigger)
 
     struct AnimatorParam
     {
@@ -38,14 +37,13 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // 过渡条件
     // -----------------------------------------------------------------------
-    enum class AnimatorConditionOp
-    {
-        Equals      = 0,   // bool/int/float == value
-        NotEquals   = 1,
-        Greater     = 2,   // float/int > value
-        Less        = 3,
-        Trigger     = 4,   // 参数为 Trigger 类型时直接触发
-    };
+    CORELIB_DEF_ENUM(AssemblyObject_pulsar, pulsar,
+        AnimatorConditionOp,
+        Equals,
+        NotEquals,
+        Greater,
+        Less,
+        Trigger)
 
     struct AnimatorCondition
     {
@@ -101,7 +99,7 @@ namespace pulsar
         const string& GetDefaultState() const { return m_defaultState; }
         void          SetDefaultState(const string& name) { m_defaultState = name; }
 
-        void Serialize(AssetSerializer* s) override;
+        void Serialize(ser::Archive& s) override;
         void OnCollectAssetDependencies(array_list<jxcorlib::guid_t>& deps) override;
 
     private:
@@ -112,4 +110,8 @@ namespace pulsar
     };
     DECL_PTR(AnimatorController);
 
+
 } // namespace pulsar
+
+CORELIB_DECL_BOXING(pulsar::AnimatorParamType, pulsar::BoxingAnimatorParamType);
+CORELIB_DECL_BOXING(pulsar::AnimatorConditionOp, pulsar::BoxingAnimatorConditionOp);

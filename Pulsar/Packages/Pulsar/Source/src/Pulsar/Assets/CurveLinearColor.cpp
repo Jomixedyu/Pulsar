@@ -1,6 +1,6 @@
 #include "Pulsar/Assets/CurveLinearColor.h"
+#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 
-#include "CoreLib.Serialization/JsonSerializer.h"
 
 namespace pulsar
 {
@@ -10,55 +10,45 @@ namespace pulsar
 
     }
 
-    static ser::VarientRef SaveCollection(ser::VarientRef dat, CurveKeyCollection& collection)
+    static void SerializeCollection(ser::Archive& s, std::string_view name, CurveKeyCollection& collection)
     {
-        auto keysArr = dat->New(ser::VarientType::Array);
-        for (auto& key : collection.Keys)
+        auto collectionArchive = s.Field(name);
+        size_t count = s.IsWriting() ? collection.Keys.size() : 0;
+        if (collectionArchive.Array(count))
         {
-            auto collectionObj = dat->New(ser::VarientType::Object);
-            auto serialized = ser::JsonSerializer::Serialize(mkbox(key).get(), {});
-            collectionObj->AssignParse(serialized);
-            keysArr->Push(collectionObj);
+            if (s.IsReading())
+                collection.Keys.clear();
+
+            for (size_t i = 0; i < count; ++i)
+            {
+                SPtr<jxcorlib::Object> boxed;
+                if (s.IsWriting())
+                    boxed = mkbox(collection.Keys[i]);
+                else
+                    boxed = mksptr(new BoxingCurveKey);
+
+                auto item = collectionArchive.Element(i);
+                const bool isValid = item.Object();
+                if (isValid)
+                    ser::ReadWriteArchiveValue(item, *boxed);
+
+                if (s.IsReading() && isValid)
+                {
+                    if (auto curveKey = sptr_cast<BoxingCurveKey>(boxed))
+                        collection.AddKey(curveKey->get_unboxing_value());
+                }
+            }
         }
-        return keysArr;
     }
-    static void LoadCollection(ser::VarientRef keys, CurveKeyCollection& collection)
+    void CurveLinearColor::Serialize(ser::Archive& s)
     {
-        for (auto i = 0; i < keys->GetCount(); ++i)
+        auto curves = s.Field("Curves");
+        if (curves.Object())
         {
-            auto curveObj = keys->At(i);
-            auto key = ser::JsonSerializer::Deserialize<BoxingCurveKey>(curveObj->ToString())->get_unboxing_value();
-            collection.AddKey(key);
-        }
-    }
-
-    void CurveLinearColor::Serialize(AssetSerializer* s)
-    {
-        base::Serialize(s);
-        if (s->IsWrite)
-        {
-            auto curvesArray = s->Object->New(ser::VarientType::Object);
-
-            curvesArray->Add("R", SaveCollection(curvesArray, m_R));
-            curvesArray->Add("G", SaveCollection(curvesArray, m_G));
-            curvesArray->Add("B", SaveCollection(curvesArray, m_B));
-            curvesArray->Add("A", SaveCollection(curvesArray, m_A));
-
-            s->Object->Add("Curves", curvesArray);
-        }
-        else
-        {
-            m_R = {};
-            m_G = {};
-            m_B = {};
-            m_A = {};
-
-            auto obj = s->Object->At("Curves");
-            LoadCollection(obj->At("R"), m_R);
-            LoadCollection(obj->At("G"), m_G);
-            LoadCollection(obj->At("B"), m_B);
-            LoadCollection(obj->At("A"), m_A);
-
+            SerializeCollection(curves, "R", m_R);
+            SerializeCollection(curves, "G", m_G);
+            SerializeCollection(curves, "B", m_B);
+            SerializeCollection(curves, "A", m_A);
         }
     }
 

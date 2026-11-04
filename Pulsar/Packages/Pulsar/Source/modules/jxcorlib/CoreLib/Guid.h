@@ -20,6 +20,7 @@ namespace jxcorlib
     public:
         static guid_t create_new();
         static guid_t parse(std::string_view str);
+        static bool try_parse(std::string_view str, guid_t& out);
     public:
         std::string to_string(bool sep = false) const;
         bool is_empty() const;

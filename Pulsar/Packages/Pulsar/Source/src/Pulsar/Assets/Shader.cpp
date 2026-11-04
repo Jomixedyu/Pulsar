@@ -1,11 +1,12 @@
 #include "Assets/Shader.h"
+#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 
 #include <Pulsar/Assets/Shader.h>
 #include <Pulsar/Application.h>
+#include <CoreLib/Assembly.h>
 #include <Pulsar/Rendering/RenderThread.h>
 #include <Pulsar/Rendering/ShaderProxy.h>
 #include <gfx/GFXResourceRegistry.h>
-#include <CoreLib.Serialization/JsonSerializer.h>
 
 #include "AssetManager.h"
 #include "BuiltinAsset.h"
@@ -28,18 +29,14 @@ namespace pulsar
         init_sptr_member(m_config);
     }
 
-    void Shader::Serialize(AssetSerializer* s)
+    void Shader::Serialize(ser::Archive& s)
     {
-        base::Serialize(s);
-
-        // Pure data: GPU-side re-sync after a hot reload is triggered by the
-        // reloader (ShaderHotReloadWatcher), not from deserialization.
-        if (!s->IsWrite) // read
-        {
-            m_config = ser::JsonSerializer::Deserialize<ShaderConfig>(s->Object->ToString());
-        }
+        // the ShaderConfig lives at the asset root; symmetric so saves round-trip
+        // (a save with an unloaded/empty config must never wipe the file)
+        ser::ReadWriteArchiveValue(s, *m_config);
+        if (s.IsReading())
+            m_configDirty = true;
     }
-
     void Shader::OnDestroy()
     {
         DestroyGPUResource();

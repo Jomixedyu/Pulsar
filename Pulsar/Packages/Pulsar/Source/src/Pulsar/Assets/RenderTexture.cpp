@@ -96,50 +96,16 @@ namespace pulsar
         return m_proxy ? m_proxy->GetFramebufferAttachments() : array_list<gfx::GFXTexturePtr>{};
     }
 
-    void RenderTexture::Serialize(AssetSerializer* s)
+    void RenderTexture::Serialize(ser::Archive& s)
     {
         base::Serialize(s);
-        if (s->IsWrite)
-        {
-            s->Object->Add("Width", m_width);
-            s->Object->Add("Height", m_height);
-            s->Object->Add("SampleCount", (int)m_sampleCount);
 
-            s->Object->Add("ColorFormat", mkbox(m_colorFormat)->GetName());
+        ser::ArchiveField(s, "Width", m_width);
+        ser::ArchiveField(s, "Height", m_height);
+        ser::ArchiveField(s, "SampleCount", m_sampleCount);
+        ser::ArchiveField(s, "ColorFormat", m_colorFormat);
+        ser::ArchiveField(s, "DepthFormat", m_depthFormat);
 
-            s->Object->Add("DepthFormat", mkbox(m_depthFormat)->GetName());
-        }
-        else
-        {
-            m_width = s->Object->At("Width")->AsInt();
-            m_height = s->Object->At("Height")->AsInt();
-            m_sampleCount = (uint32_t)s->Object->At("SampleCount")->AsInt();
-
-            if (auto colorFormat = s->Object->At("ColorFormat"))
-            {
-                uint32_t value{};
-                if (Enum::StaticTryParse(cltypeof<BoxingRenderTextureColorFormat>(), colorFormat->AsString(), &value))
-                {
-                    m_colorFormat = (RenderTextureColorFormat)value;
-                }
-            }
-            else if (auto colorList = s->Object->At("ColorFormats"))
-            {
-                if (colorList->GetCount() > 0)
-                {
-                    uint32_t value{};
-                    if (Enum::StaticTryParse(cltypeof<BoxingRenderTextureColorFormat>(), colorList->At(0)->AsString(), &value))
-                        m_colorFormat = (RenderTextureColorFormat)value;
-                }
-            }
-
-            auto depthFormat = s->Object->At("DepthFormat")->AsString();
-            uint32_t depthValue{};
-            if (Enum::StaticTryParse(cltypeof<BoxingRenderTextureDepthFormat>(), depthFormat, &depthValue))
-            {
-                m_depthFormat = (RenderTextureDepthFormat)depthValue;
-            }
-        }
     }
 
     void RenderTexture::PostEditChange(FieldInfo* info)

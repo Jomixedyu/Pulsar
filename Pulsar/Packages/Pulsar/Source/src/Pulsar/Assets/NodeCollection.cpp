@@ -9,106 +9,153 @@
 
 namespace pulsar
 {
-    void NodeCollection::Serialize(AssetSerializer* s)
+    void NodeCollection::Serialize(ser::Archive& s)
     {
         base::Serialize(s);
-
-        if (s->IsWrite)
+        if (s.IsWriting())
         {
-            auto nodes = s->Object->New(ser::VarientType::Array);
+            size_t nodeCount = 0;
             for (auto& node : *m_nodes)
             {
-                if (node->IsTransientObject())
-                {
+                if (!node || node->IsTransientObject() || node->IsTemplateInstance())
                     continue;
-                }
-                // 来自 Prefab 实例化的节点不保存，BeginComponent 时重新实例化
-                if (node->IsTemplateInstance())
-                {
-                    continue;
-                }
-                auto nodeObj = s->Object->New(ser::VarientType::Object);
-                nodeObj->Add("Id", node->GetSceneObjectGuid().to_string());
-
-                SceneObjectSerializer nodeSerializer{nodeObj, s->IsWrite, s->HasEditorData, this};
-                node->BeginSerialize(&nodeSerializer);
-                nodes->Push(nodeObj);
+                ++nodeCount;
             }
-            s->Object->Add("Nodes", nodes);
-
-            auto rootNodes = s->Object->New(ser::VarientType::Array);
+            auto nodes = s.Field("Nodes");
+            if (nodes.Array(nodeCount))
+            {
+                size_t i = 0;
+                for (auto& node : *m_nodes)
+                {
+                    if (!node || node->IsTransientObject() || node->IsTemplateInstance())
+                        continue;
+                    auto item = nodes.Element(i++);
+                    if (item.Object())
+                    {
+                        std::string idStr = node->GetSceneObjectGuid().to_string();
+                        ser::ArchiveField(item, "Id", idStr);
+                        node->BeginSerialize(item);
+                    }
+                }
+            }
+            size_t rootCount = 0;
             for (auto node : *m_rootNodes)
             {
-                if (node->IsTransientObject())
-                {
+                if (!node || node->IsTransientObject() || node->IsTemplateInstance())
                     continue;
-                }
-                if (node->IsTemplateInstance())
-                {
-                    continue;
-                }
-                rootNodes->Push(node->GetSceneObjectGuid().to_string());
+                ++rootCount;
             }
-            s->Object->Add("RootNodes", rootNodes);
-
-            // 保存模板实例列表（只存 asset GUID）
-            auto templatesArr = s->Object->New(ser::VarientType::Array);
+            auto rootNodes = s.Field("RootNodes");
+            if (rootNodes.Array(rootCount))
+            {
+                size_t i = 0;
+                for (auto node : *m_rootNodes)
+                {
+                    if (!node || node->IsTransientObject() || node->IsTemplateInstance())
+                        continue;
+                    std::string guidStr = node->GetSceneObjectGuid().to_string();
+                    ser::ReadWriteArchiveValue(rootNodes.Element(i++), guidStr);
+                }
+            }
+            // prefab instances: only the template asset guid is stored; the instance
+            // nodes are re-instantiated on load
+            size_t tmplCount = 0;
             for (auto& inst : m_templateInstances)
             {
                 if (inst.Template)
-                    templatesArr->Push(inst.Template.GetGuid().to_string());
+                    ++tmplCount;
             }
-            s->Object->Add("TemplateInstances", templatesArr);
+            auto templateInstances = s.Field("TemplateInstances");
+            if (templateInstances.Array(tmplCount))
+            {
+                size_t i = 0;
+                for (auto& inst : m_templateInstances)
+                {
+                    if (!inst.Template)
+                        continue;
+                    std::string guidStr = inst.Template.GetGuid().to_string();
+                    ser::ReadWriteArchiveValue(templateInstances.Element(i++), guidStr);
+                }
+            }
         }
         else
         {
-            struct NodeInfo
+            // pass 1: construct node stubs and register them in the object table
+            array_list<ObjectPtr<Node>> stubNodes;
+            size_t nodeCount = 0;
+            auto nodes = s.Field("Nodes");
+            if (nodes.Array(nodeCount))
             {
-                ObjectPtr<Node> Node;
-                jxcorlib::ser::VarientRef NodeSerializer;
-            };
-            array_list<NodeInfo> nodes;
-
-            auto nodesArr = s->Object->At("Nodes");
-            for (int i = 0; i < nodesArr->GetCount(); ++i)
-            {
-                auto serNode = nodesArr->At(i);
-                auto nodeId = guid_t::parse(serNode->At("Id")->AsString());
-                auto newNode = ConstructNode("Node", nodeId);
-                AddSceneObjectToFinder(nodeId, newNode);
-                nodes.push_back({ newNode, serNode });
-            }
-
-            for (auto& nodeInfo : nodes)
-            {
-                SceneObjectSerializer nodeSerializer{nodeInfo.NodeSerializer, s->IsWrite, s->HasEditorData, this};
-                nodeInfo.Node->BeginSerialize(&nodeSerializer);
-            }
-            for (auto& nodeInfo : nodes)
-            {
-                SceneObjectSerializer nodeSerializer{nodeInfo.NodeSerializer, s->IsWrite, s->HasEditorData, this};
-                nodeInfo.Node->EndSerialize(&nodeSerializer);
-            }
-
-            auto rootNodeArr = s->Object->At("RootNodes");
-            for (int i = 0; i < rootNodeArr->GetCount(); ++i)
-            {
-                auto node = rootNodeArr->At(i);
-                auto sceneGuid = guid_t::parse(node->AsString());
-                if (auto foundNode = cast<Node>(FindSceneObject(sceneGuid)))
+                for (size_t i = 0; i < nodeCount; ++i)
                 {
-                    RegisterRootNode(foundNode);
+                    auto item = nodes.Element(i);
+                    std::string idStr;
+                    if (item.Object() && ser::ArchiveField(item, "Id", idStr))
+                    {
+                        auto nodeId = guid_t::parse(idStr);
+                        auto newNode = ConstructNode("Node", nodeId);
+                        RegisterSceneObject(nodeId, newNode);
+                        stubNodes.push_back(newNode);
+                    }
+                    else
+                    {
+                        // Keep array indices stable for the remaining passes.
+                        stubNodes.push_back(ObjectPtr<Node>{});
+                    }
                 }
             }
-
-            // 读取模板实例列表，并在此处直接展开（迭代外，安全）
-            if (auto templatesArr = s->Object->At("TemplateInstances"))
+            // pass 2: node fields + component stubs (component references resolve
+            // only after every node/component exists, hence the split)
+            size_t nodeCount2 = 0;
+            auto nodes2 = s.Field("Nodes");
+            if (nodes2.Array(nodeCount2))
             {
-                for (int i = 0; i < templatesArr->GetCount(); ++i)
+                for (size_t i = 0; i < nodeCount2; ++i)
                 {
-                    auto tmplGuidStr = templatesArr->At(i)->AsString();
-                    auto tmplGuid = guid_t::parse(tmplGuidStr);
-                    auto tmpl = AssetManager::Get()->LoadAssetById<NodeCollection>(tmplGuid);
+                    auto item = nodes2.Element(i);
+                    if (item.Object() && stubNodes[i])
+                    {
+                        stubNodes[i]->BeginSerialize(item);
+                    }
+                }
+            }
+            // pass 3: component data
+            size_t nodeCount3 = 0;
+            auto nodes3 = s.Field("Nodes");
+            if (nodes3.Array(nodeCount3))
+            {
+                for (size_t i = 0; i < nodeCount3; ++i)
+                {
+                    auto item = nodes3.Element(i);
+                    if (item.Object() && stubNodes[i])
+                    {
+                        stubNodes[i]->EndSerialize(item);
+                    }
+                }
+            }
+            // root nodes
+            size_t rootCount = 0;
+            auto rootNodes = s.Field("RootNodes");
+            if (rootNodes.Array(rootCount))
+            {
+                for (size_t i = 0; i < rootCount; ++i)
+                {
+                    std::string guidStr;
+                    ser::ReadWriteArchiveValue(rootNodes.Element(i), guidStr);
+                    if (auto foundNode = cast<Node>(FindSceneObject(guid_t::parse(guidStr))))
+                        RegisterRootNode(foundNode);
+                }
+            }
+            // prefab instances: expand right away (iterative, safe)
+            size_t tmplCount = 0;
+            auto templateInstances = s.Field("TemplateInstances");
+            if (templateInstances.Array(tmplCount))
+            {
+                for (size_t i = 0; i < tmplCount; ++i)
+                {
+                    std::string guidStr;
+                    ser::ReadWriteArchiveValue(templateInstances.Element(i), guidStr);
+                    auto tmpl = AssetManager::Get()->LoadAssetById<NodeCollection>(guid_t::parse(guidStr));
                     if (tmpl)
                     {
                         TemplateInstanceInfo info;
@@ -118,6 +165,7 @@ namespace pulsar
                     }
                 }
             }
+            m_serializationSourceCollectionGuid = {};
         }
     }
 
@@ -248,9 +296,16 @@ namespace pulsar
         return {};
     }
 
-    void NodeCollection::AddSceneObjectToFinder(const guid_t& guid, const ObjectPtr<SceneObject>& obj)
+    void NodeCollection::RegisterSceneObject(const guid_t& guid, const ObjectPtr<SceneObject>& obj)
     {
         m_guidToNode.insert({guid, obj});
+    }
+
+    void NodeCollection::ResolveSceneObjectReferences(Object& object) const
+    {
+        const auto& sourceGuid = m_serializationSourceCollectionGuid.is_empty()
+            ? GetAssetGuid() : m_serializationSourceCollectionGuid;
+        pulsar::ResolveSceneObjectReferences(object, m_guidToNode, sourceGuid);
     }
 
 
@@ -350,20 +405,8 @@ namespace pulsar
     array_list<ObjectPtr<Node>> NodeCollection::CombineFrom(RCPtr<NodeCollection> collection)
     {
         // 临时 finder：oldGuid → 新建对象（节点和组件）
-        struct TempFinder : ISceneObjectFinder
-        {
-            hash_map<guid_t, ObjectPtr<SceneObject>> map;
-
-            ObjectPtr<SceneObject> FindSceneObject(guid_t id) const override
-            {
-                auto it = map.find(id);
-                return it != map.end() ? it->second : ObjectPtr<SceneObject>{};
-            }
-            void AddSceneObjectToFinder(const guid_t& guid, const ObjectPtr<SceneObject>& obj) override
-            {
-                map[guid] = obj;
-            }
-        } tempFinder;
+        // 重定向表：模板对象 GUID → 新实例对象（节点和组件）
+        SceneObjectTable tempFinder;
 
         // Step 1: 预构建所有新节点和组件，建立 oldGuid → 新对象 的映射
         struct NodePair
@@ -380,7 +423,7 @@ namespace pulsar
             newNode->m_sourceGuidInTemplate = srcNode->GetSceneObjectGuid();
 
             // 映射：旧节点 GUID → 新节点
-            tempFinder.AddSceneObjectToFinder(srcNode->GetSceneObjectGuid(), newNode);
+            tempFinder.emplace(srcNode->GetSceneObjectGuid(), newNode);
 
             pairs.push_back({ srcNode, newNode });
         }
@@ -405,12 +448,12 @@ namespace pulsar
         // Step 4: 注册所有新节点进 this 的 finder，确定 rootNodes
         for (auto& [srcNode, newNode] : pairs)
         {
-            AddSceneObjectToFinder(newNode->GetSceneObjectGuid(), newNode);
+            RegisterSceneObject(newNode->GetSceneObjectGuid(), newNode);
 
             // 同时注册该节点的组件
             for (auto& comp : newNode->GetAllComponentArray())
             {
-                AddSceneObjectToFinder(comp->GetSceneObjectGuid(), comp);
+                RegisterSceneObject(comp->GetSceneObjectGuid(), comp);
             }
         }
 

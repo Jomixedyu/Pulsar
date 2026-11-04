@@ -480,7 +480,7 @@ namespace pulsared
     {
         std::filesystem::path selectedPath;
         if (!platform::window::OpenFileDialog(platform::window::GetMainWindowHandle(),
-            "Scene(*.pa)|*.pa;", "", &selectedPath))
+            "Scene(*.passet)|*.passet;", "", &selectedPath))
         {
             return;
         }
@@ -549,7 +549,7 @@ namespace pulsared
 
         std::filesystem::path selectedPath;
         if (!platform::window::SaveFileDialog(platform::window::GetMainWindowHandle(),
-            "Scene(*.pa)|*.pa;", "", &selectedPath))
+            "Scene(*.passet)|*.passet;", "", &selectedPath))
         {
             return false;
         }

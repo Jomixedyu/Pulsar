@@ -34,7 +34,7 @@ namespace pulsar
             new AssetIconAttribute("PulsarEd/Icons/shader.png")
             );
     public:
-        virtual void Serialize(AssetSerializer* s) override;
+        virtual void Serialize(ser::Archive& s) override;
         void PostEditChange(FieldInfo* info) override;
 
         static RCPtr<Shader> StaticCreate(string_view name);

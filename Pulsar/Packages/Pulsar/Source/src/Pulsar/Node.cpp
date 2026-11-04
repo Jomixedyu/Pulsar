@@ -1,8 +1,10 @@
 #include "Node.h"
+#include <CoreLib/TypeHandle.h>
 #include "Scene.h"
 #include "World.h"
 #include <Pulsar/Components/Component.h>
 #include <Pulsar/Logger.h>
+#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 #include <Pulsar/TransformUtil.h>
 #include <stack>
 #include <utility>
@@ -11,132 +13,145 @@ using namespace std;
 
 namespace pulsar
 {
-    void Node::BeginSerialize(SceneObjectSerializer* s)
+    void Node::BeginSerialize(ser::Archive& s)
     {
-        if (s->IsWrite)
+        if (s.IsWriting())
         {
-            s->Object->Add("Name", GetName());
-            s->Object->Add("IsActive", m_active);
-
-            auto componentsObj = s->Object->New(ser::VarientType::Array);
-            for (auto& component : *m_components)
+            auto name = GetName();
+            ser::ArchiveField(s, "Name", name);
+            ser::ArchiveField(s, "IsActive", m_active);
+            ser::ArchiveField(s, "Layer", m_layer);
+            size_t count = m_components->size();
+            auto components = s.Field("Components");
+            if (components.Array(count))
             {
-                // add component description
-                auto compObj = s->Object->New(ser::VarientType::Object);
-                compObj->Add("Type", component->GetType()->GetName());
-                compObj->Add("Id", component->GetSceneObjectGuid().to_string());
-
-                // serialize component
+                for (size_t i = 0; i < count; ++i)
                 {
-                    auto comp = s->Object->New(ser::VarientType::Object);
-                    SceneObjectSerializer componentSerializer {comp, s->IsWrite, s->HasEditorData};
-                    component->Serialize(&componentSerializer);
-                    compObj->Add("Data", comp);
+                    auto& component = m_components->at(i);
+                    auto item = components.Element(i);
+                    if (item.Object())
+                    {
+                        TypeHandle typeHandle{ component->GetType() };
+                        ser::ArchiveField(item, "$type", typeHandle);
+                        std::string idStr = component->GetSceneObjectGuid().to_string();
+                        ser::ArchiveField(item, "Id", idStr);
+                        component->Serialize(item);   // fields inline at the component element
+                    }
                 }
-                componentsObj->Push(compObj);
-
             }
-            s->Object->Add("Components", componentsObj);
         }
         else
         {
-            SetName(s->Object->At("Name")->AsString());
-            m_active = s->Object->At("IsActive")->AsBool();
-
-            auto componentArr = s->Object->At("Components");
-            for (int i = 0; i < componentArr->GetCount(); ++i)
+            std::string name;
+            if (ser::ArchiveField(s, "Name", name))
             {
-                auto componentObj = componentArr->At(i);
-                // deserialize component description
-                auto typeStr = componentObj->At("Type")->AsString();
-                auto idStr = componentObj->At("Id")->AsString();
-                auto componentType = AssemblyManager::GlobalFindType(typeStr);
-                auto id = guid_t::parse(idStr);
-
-                // deserialize component
-
-                if (componentType)
+                SetName(name);
+            }
+            ser::ArchiveField(s, "IsActive", m_active);
+            ser::ArchiveField(s, "Layer", m_layer);
+            // stub pass: create components and register them in the object table;
+            // component data is filled in EndSerialize, after every node exists.
+            size_t count = 0;
+            auto components = s.Field("Components");
+            if (components.Array(count))
+            {
+                for (size_t i = 0; i < count; ++i)
                 {
-                    auto comp = ConstructComponent(componentType, id);
-                    s->SceneObjectFinder->AddSceneObjectToFinder(comp->GetSceneObjectGuid(), comp);
+                    auto item = components.Element(i);
+                    if (item.Object())
+                    {
+                        TypeHandle typeHandle;
+                        const bool typeValid = ser::ArchiveField(item, "$type", typeHandle);
+                        std::string idStr;
+                        const bool idValid = ser::ArchiveField(item, "Id", idStr);
+                        if (typeValid && idValid && typeHandle &&
+                            typeHandle.Value->IsSubclassOf(Component::StaticType()))
+                        {
+                            auto comp = ConstructComponent(typeHandle.Value, guid_t::parse(idStr));
+                            GetOwnerNodeCollection()->RegisterSceneObject(comp->GetSceneObjectGuid(), comp);
+                        }
+                    }
                 }
             }
         }
     }
 
-    void Node::BeginInstantiate(const ObjectPtr<Node>& src, ISceneObjectFinder* finder)
+    void Node::BeginInstantiate(const ObjectPtr<Node>& src, SceneObjectTable* objectTable)
     {
         // 复制节点级别的纯值字段，不触发任何生命周期回调
         m_active = src->m_active;
-
-        // 为每个 srcComp 创建对应新组件（新 GUID），并注册进 finder（用 srcComp 旧 GUID 作为 key）
+        m_layer = src->m_layer;
+        // 为每个 srcComp 创建对应新组件（新 GUID），并以 srcComp 旧 GUID 作为 key 注册进重定向表
         for (auto& srcComp : src->GetAllComponentArray())
         {
             auto newComp = ConstructComponent(srcComp->GetType());
-            finder->AddSceneObjectToFinder(srcComp->GetSceneObjectGuid(), newComp);
+            objectTable->emplace(srcComp->GetSceneObjectGuid(), newComp);
         }
     }
 
-    void Node::EndInstantiate(const ObjectPtr<Node>& src, ISceneObjectFinder* finder)
+    void Node::EndInstantiate(const ObjectPtr<Node>& src, SceneObjectTable* objectTable)
     {
-        // 反序列化每个 component 的数据，SceneObjectPtr 引用通过 finder 重定向
+        // 反序列化每个 component 的数据，SceneObjectPtr 引用通过 objectTable 重定向
         auto& srcComps = src->GetAllComponentArray();
         auto& newComps = GetAllComponentArray();
         assert(srcComps.size() == newComps.size());
-
         for (size_t i = 0; i < srcComps.size(); ++i)
         {
-            auto varient = ser::CreateVarient("json");
-
-            // 用 srcComp 自己的 Serialize 写出数据
-            SceneObjectSerializer writeS{varient, true, false, nullptr};
-            srcComps[i]->Serialize(&writeS);
-
-            // 用 finder 重定向引用，反序列化到 newComp
-            SceneObjectSerializer readS{varient, false, false, finder};
-            newComps[i]->Serialize(&readS);
+            ser::ArchiveValue root;
+            root.SetObject();
+            auto writeS = CreateObjectArchive(root);
+            srcComps[i]->Serialize(writeS);
+            const auto& readRoot = root;
+            auto readS = CreateObjectArchive(readRoot);
+            newComps[i]->Serialize(readS);
+            ResolveSceneObjectReferences(*newComps[i].GetObjectPointer(), *objectTable,
+                src->GetOwnerNodeCollection()->GetAssetGuid());
         }
     }
 
-    void Node::EndSerialize(SceneObjectSerializer* s)
+    void Node::EndSerialize(ser::Archive& s)
     {
-        if (!s->IsWrite)
+        if (s.IsWriting())
+            return;
+        size_t count = 0;
+        auto components = s.Field("Components");
+        if (components.Array(count))
         {
-            auto componentArr = s->Object->At("Components");
-            for (int i = 0; i < componentArr->GetCount(); ++i)
+            for (size_t i = 0; i < count; ++i)
             {
-                auto componentObj = componentArr->At(i);
-                auto idStr = componentObj->At("Id")->AsString();
-                auto type = componentObj->At("Type")->AsString();
-
-                guid_t guid = guid_t::parse(idStr);
-
-                Component* target = nullptr;
-                for (auto& component : *m_components)
+                auto item = components.Element(i);
+                if (item.Object())
                 {
-                    if (component->GetSceneObjectGuid() == guid)
+                    std::string idStr;
+                    if (ser::ArchiveField(item, "Id", idStr))
                     {
-                        target = component.GetPtr();
+                        const auto guid = guid_t::parse(idStr);
+                        Component* target = nullptr;
+                        for (auto& component : *m_components)
+                        {
+                            if (component->GetSceneObjectGuid() == guid)
+                            {
+                                target = component.GetPtr();
+                                break;
+                            }
+                        }
+                        if (target)
+                        {
+                            target->Serialize(item);
+                            GetOwnerNodeCollection()->ResolveSceneObjectReferences(*target);
+                        }
+                        else
+                        {
+                            auto log = std::format(
+                                "During the deserialization process in Node, the component cannot be created. node: {}, comp-id: {}",
+                                this->GetName(), idStr);
+                            Logger::Log(log, LogLevel::Warning);
+                        }
                     }
                 }
-
-                if (!target)
-                {
-                    auto log = std::format(
-                        "During the deserialization process in Node, the component cannot be created. node: {}, comp: {}",
-                        this->GetName(), type);
-                    Logger::Log(log, LogLevel::Warning);
-                    continue;
-                }
-
-                auto compData = componentObj->At("Data");
-                SceneObjectSerializer ser {compData, s->IsWrite, s->HasEditorData, s->SceneObjectFinder};
-                target->Serialize(&ser);
             }
-
         }
     }
-
     bool Node::GetIsActive() const
     {
         ObjectPtr<Node> node = self_ptr();

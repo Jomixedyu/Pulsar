@@ -1,4 +1,6 @@
 {
-    "Shader": "d84cd443a99b59c9e18f0f917d50a951",
-    "Queue": "Opaque"
+    "Features": [],
+    "Parameters": [],
+    "Queue": "Opaque",
+    "Shader": "d84cd443a99b59c9e18f0f917d50a951"
 }

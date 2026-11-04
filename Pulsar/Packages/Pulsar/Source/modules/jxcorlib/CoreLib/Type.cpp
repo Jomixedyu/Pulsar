@@ -88,6 +88,11 @@ namespace jxcorlib
         return this->m_name;
     }
 
+    string Type::GetAssemblyQualifiedName() const
+    {
+        return this->m_name + "," + this->m_assembly->GetName();
+    }
+
     bool Type::IsInstanceOfType(const Object* object) const
     {
         if(object == nullptr) return false;

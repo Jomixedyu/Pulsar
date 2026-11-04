@@ -60,12 +60,36 @@ namespace jxcorlib
     }
     Type* AssemblyManager::GlobalFindType(string_view name)
     {
-        auto index = name.find(':');
-        if (auto assembly = FindAssemblyByName(name.substr(0, index)))
+        for (Assembly* assembly : assemblies())
         {
-            return assembly->FindType(name);
+            if (Type* type = assembly->FindType(name))
+                return type;
         }
         return nullptr;
+    }
+
+    Type* AssemblyManager::FindTypeByAssemblyQualifiedName(string_view qualifiedName)
+    {
+        auto comma = qualifiedName.find(',');
+        if (comma == string_view::npos)
+            return nullptr;
+
+        auto trim = [](string_view value)
+        {
+            while (!value.empty() && value.front() == ' ')
+                value.remove_prefix(1);
+            while (!value.empty() && value.back() == ' ')
+                value.remove_suffix(1);
+            return value;
+        };
+
+        auto typeName = trim(qualifiedName.substr(0, comma));
+        auto assemblyName = trim(qualifiedName.substr(comma + 1));
+        if (typeName.empty() || assemblyName.empty())
+            return nullptr;
+
+        Assembly* assembly = FindAssemblyByName(assemblyName);
+        return assembly ? assembly->FindType(typeName) : nullptr;
     }
 
     Assembly* AssemblyManager::BuildAssemblyByName(string_view name)

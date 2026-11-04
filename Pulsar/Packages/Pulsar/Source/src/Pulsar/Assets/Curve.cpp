@@ -1,6 +1,6 @@
 #include "Pulsar/Assets/Curve.h"
 
-#include "CoreLib.Serialization/JsonSerializer.h"
+
 
 namespace pulsar
 {

@@ -101,6 +101,7 @@ namespace pulsared
         static void ReloadAsset(guid_t id);
         static void Save(const RCPtr<AssetObject>& asset);
         static void SaveAll();
+        // format. Remove after the serialization migration is done.
         static void NewAsset(string_view folderPath, string_view assetName, Type* assetType);
         static bool CreateAsset(const RCPtr<AssetObject>& asset, string_view path);
         // Delete assets without folder

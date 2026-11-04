@@ -13,7 +13,7 @@ namespace pulsar
     public:
         ViewPipelineSettings();
 
-        void Serialize(AssetSerializer* serializer) override;
+        void Serialize(ser::Archive& s) override;
         void OnCollectAssetDependencies(array_list<guid_t>& dependencies) override;
         void PostEditChange(FieldInfo* info) override;
         void GetSubscribeObserverHandles(array_list<ObjectHandle>& out) override;

@@ -10,6 +10,8 @@
 #include <CoreLib/Guid.h>
 #include <Pulsar/EngineMath.h>
 #include <unordered_map>
+
+namespace jxcorlib::ser { class Archive; }
 #include <unordered_set>
 #include <CoreLib/IndexString.h>
 #include <CoreLib/sser.hpp>
@@ -165,6 +167,10 @@ namespace pulsar
     public:
         void Construct();
         virtual void PostEditChange(FieldInfo* info);
+
+        // Symmetric serialization: the default walks reflection-declared fields;
+        // override for binary blobs, references, or version migration.
+        virtual void Serialize(ser::Archive& s);
     public:
         index_string GetIndexName() const noexcept { return m_name; }
         void         SetIndexName(index_string name) noexcept;

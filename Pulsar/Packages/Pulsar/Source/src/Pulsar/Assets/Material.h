@@ -32,7 +32,7 @@ namespace pulsar
 
         static RCPtr<Material> StaticCreate(const RCPtr<Shader>& shader, string_view name = {});
 
-        virtual void Serialize(AssetSerializer* s) override;
+        virtual void Serialize(ser::Archive& s) override;
     public:
         virtual bool EnsureGPUResource() override;
         virtual void DestroyGPUResource() override;
@@ -136,6 +136,9 @@ namespace pulsar
         SPtr<ObjectPropertyOverride> m_graphicsPipelineOverrideFields;
 
         ShaderPropertySheet m_sheet;
+        // 用户显式设置过的参数名。m_sheet 里同时存在 ShaderConfig 的默认值，
+        // 只有这里的项会被序列化，默认值始终由 shader 提供。
+        hash_set<string> m_parameterOverrides;
         // 游戏线程从 m_sheet 解析的渲染线程专用快照（纹理已解析为 GPU 句柄、常量纯值）。
         // 该快照经渲染队列喂给 m_renderProxy；渲染线程只消费 proxy 内的拷贝。
         ShaderPropertyRenderData m_renderData;

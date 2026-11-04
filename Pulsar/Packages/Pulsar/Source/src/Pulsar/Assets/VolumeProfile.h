@@ -14,7 +14,7 @@ namespace pulsar
     public:
         VolumeProfile();
 
-    void Serialize(AssetSerializer* s) override;
+    void Serialize(ser::Archive& s) override;
     void OnCollectAssetDependencies(array_list<guid_t>& deps) override;
     void PostEditChange(FieldInfo* info) override;
     void GetSubscribeObserverHandles(array_list<ObjectHandle>& out) override;

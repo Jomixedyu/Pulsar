@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Pulsar/Gizmos.h"
-#include <CoreLib.Serialization/ObjectSerializer.h>
+#include <Pulsar/ObjectSerialization.h>
 #include <Pulsar/SceneObject.h>
 #include <CoreLib/CoreLib.h>
 #include <Pulsar/EngineMath.h>
@@ -54,7 +54,7 @@ namespace pulsar
         CORELIB_CLASS_ATTR(new AbstractComponentAttribute);
         DECL_OBJECTPTR_SELF
     public:
-        virtual void Serialize(SceneObjectSerializer* s);
+        virtual void Serialize(ser::Archive& s) override;
         [[always_inline]] ObjectPtr<Node> GetNode() const noexcept { return m_ownerNode; }
         [[always_inline]] Node* GetNodePtr() const noexcept { return m_ownerNodePtr; }
         ObjectPtr<Component> GetMasterComponent() const;

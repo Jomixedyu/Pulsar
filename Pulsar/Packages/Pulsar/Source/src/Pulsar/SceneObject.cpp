@@ -17,13 +17,15 @@ namespace pulsar
        guid_t sceneId{};
 
        Parse(value, assetId, sceneId);
+       ptr.CollectionGuid = assetId;
+       ptr.SceneObjectGuid = sceneId;
 
        auto asset = RuntimeAssetManager::GetLoadedAssetByGuid<NodeCollection>(assetId);
        if (asset)
        {
            if (auto sceneObj = asset->FindSceneObject(sceneId))
            {
-               ptr = SceneObjectPtrBase::UnsafeCreate(sceneObj.GetHandle());
+               ptr.ManagedPtr = RuntimeObjectManager::GetPointer(sceneObj.GetHandle());
            }
        }
     }

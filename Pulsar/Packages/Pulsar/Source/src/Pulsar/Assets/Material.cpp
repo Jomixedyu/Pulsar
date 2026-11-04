@@ -1,11 +1,12 @@
 #include "Assets/Material.h"
+#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 #include "Application.h"
-#include "AssetSerializerUtil.h"
 #include "Assets/Texture2D.h"
 #include "BuiltinAsset.h"
 #include "Logger.h"
+#include <format>
 
-#include <CoreLib.Serialization/JsonSerializer.h>
+
 #include <Pulsar/AssetManager.h>
 #include <Pulsar/Assets/Material.h>
 #include <Pulsar/Rendering/ShaderPropertySync.h>
@@ -120,171 +121,94 @@ namespace pulsar
         SubmitParameters(true);
     }
 
-    void Material::Serialize(AssetSerializer* s)
+    void Material::Serialize(ser::Archive& s)
     {
-        if (s->IsWrite)
+        base::Serialize(s);
+        if (s.IsWriting())
         {
-            const auto shaderObject = s->Object->New(ser::VarientType::String);
-            shaderObject->Assign(m_shader.GetGuid().to_string());
-            s->Object->Add("Shader", shaderObject);
+            ser::ArchiveField(s, "Shader", m_shader);
+        }
 
-            // 序列化 activeFeatures
-            const auto featuresArray = s->Object->New(ser::VarientType::Array);
-            for (const auto& feature : m_activeFeatures)
+        ser::ArchiveField(s, "Features", m_activeFeatures);
+        ser::ArchiveField(s, "Queue", m_queue);
+
+        // Only explicit overrides are persisted: m_sheet also holds the defaults
+        // resolved from ShaderConfig, and those must keep following the shader.
+        if (s.IsWriting())
+        {
+            ShaderPropertySheet overrides;
+            for (const auto& name : m_parameterOverrides)
             {
-                auto featureObj = featuresArray->New(ser::VarientType::String);
-                featureObj->Assign(feature);
-                featuresArray->Push(featureObj);
+                if (const auto* property = m_sheet.FindProperty(name))
+                    overrides.SetProperty(name, *property);
             }
-            s->Object->Add("Features", featuresArray);
-
-            // 序列化参数 (m_sheet)
-            const auto parametersArray = s->Object->New(ser::VarientType::Array);
-            for (const auto& [name, value] : m_sheet.GetAllProperties())
+            ser::ArchiveField(s, "Parameters", overrides);
+        }
+        else
+        {
+            ShaderPropertySheet overrides;
+            if (ser::ArchiveField(s, "Parameters", overrides))
             {
-                ser::VarientRef parameter = parametersArray->New(ser::VarientType::Object);
-                parameter->Add("Name", name);
-
-                // 使用新枚举名
-                parameter->Add("Type", mkbox(value.GetType())->GetName());
-
-                ser::VarientRef paramValue;
-                switch (value.GetType())
+                for (const auto& [name, property] : overrides.GetAllProperties())
                 {
-                case ShaderPropertyType::Int:
-                    paramValue = parameter->New(ser::VarientType::Number)->Assign(value.AsInt());
-                    break;
-                case ShaderPropertyType::Float:
-                    paramValue = parameter->New(ser::VarientType::Number)->Assign(value.AsFloat());
-                    break;
-                case ShaderPropertyType::Float4:
-                    paramValue = parameter->New(ser::VarientType::Object);
-                    paramValue->Assign(AssetSerializerUtil::NewObject(parameter, value.AsFloat4()));
-                    break;
-                case ShaderPropertyType::Texture2D: {
-                    paramValue = parameter->New(ser::VarientType::String);
-                    auto tex = value.AsTexture2D();
-                    paramValue->Assign(tex ? tex->GetAssetGuid().to_string() : "");
-                    break;
+                    m_sheet.SetProperty(name, property);
+                    m_parameterOverrides.insert(name);
                 }
-                default:
-                    break;
-                }
-                parameter->Add("Value", paramValue);
-                parametersArray->Push(parameter);
             }
-            s->Object->Add("Parameters", parametersArray);
+        }
 
-            // 序列化 Queue
-            const auto queueObject = s->Object->New(ser::VarientType::String);
-            queueObject->Assign(mkbox(m_queue)->GetName());
-            s->Object->Add("Queue", queueObject);
-
-            // 序列化 GraphicsPipelineOverride（只写被标记的字段）
+        // graphics pipeline override: only overridden fields are stored
+        if (s.IsWriting())
+        {
             if (m_graphicsPipelineOverride && m_graphicsPipelineOverrideFields && !m_graphicsPipelineOverrideFields->IsEmpty())
             {
-                const auto overrideObj = s->Object->New(ser::VarientType::Object);
+                auto graphicsPipelineOverride = s.Field("GraphicsPipelineOverride");
+                graphicsPipelineOverride.Object();
                 for (const auto& path : *m_graphicsPipelineOverrideFields->Paths)
                 {
                     auto fieldName = path;
                     if (auto field = m_graphicsPipelineOverride->GetType()->GetFieldInfo(fieldName))
                     {
-                        auto value = field->GetValue(m_graphicsPipelineOverride.get());
-                        auto json = ser::JsonSerializer::Serialize(value.get(), {});
-                        auto valueObj = overrideObj->New(ser::VarientType::Object);
-                        valueObj->AssignParse(json);
-                        overrideObj->Add(fieldName, valueObj);
+                        auto fieldValue = field->GetValue(m_graphicsPipelineOverride.get());
+                        ser::ArchiveField(graphicsPipelineOverride, fieldName, fieldValue, field->GetFieldType());
                     }
                 }
-                s->Object->Add("GraphicsPipelineOverride", overrideObj);
             }
         }
-        else // read
+        else
         {
-            // 读取 features
-            if (auto featuresObj = s->Object->At("Features"))
+            auto graphicsPipelineOverride = s.Field("GraphicsPipelineOverride");
+            if (graphicsPipelineOverride.Object())
             {
-                auto count = featuresObj->GetCount();
-                for (int i = 0; i < count; ++i)
+                auto names = graphicsPipelineOverride.GetFieldNames();
+                if (!names.empty())
                 {
-                    m_activeFeatures.push_back(featuresObj->At(i)->AsString());
-                }
-            }
-
-            // 读取参数
-            if (auto parameterObject = s->Object->At("Parameters"))
-            {
-                auto parametersCount = parameterObject->GetCount();
-                for (int i = 0; i < parametersCount; ++i)
-                {
-                    auto parameter = parameterObject->At(i);
-                    auto name = parameter->At("Name")->AsString();
-                    auto typestr = parameter->At("Type")->AsString();
-                    auto valueObject = parameter->At("Value");
-
-                    uint32_t typenum{};
-                    Enum::StaticTryParse(cltypeof<BoxingShaderPropertyType>(), typestr, &typenum);
-                    ShaderPropertyType type = static_cast<ShaderPropertyType>(typenum);
-
-                    switch (type)
+                    m_graphicsPipelineOverride = mksptr(new ShaderConfigGraphicsPipeline());
+                    m_graphicsPipelineOverrideFields = mksptr(new ObjectPropertyOverride());
+                    for (const auto& key : names)
                     {
-                    case ShaderPropertyType::Int:
-                        m_sheet.SetInt(name, valueObject->AsInt());
-                        break;
-                    case ShaderPropertyType::Float:
-                        m_sheet.SetFloat(name, valueObject->AsFloat());
-                        break;
-                    case ShaderPropertyType::Float4:
-                        m_sheet.SetFloat4(name, AssetSerializerUtil::GetVector4Object(valueObject));
-                        break;
-                    case ShaderPropertyType::Texture2D: {
-                        guid_t guid = guid_t::parse(valueObject->AsString());
-                        RCPtr<Texture> tex = RuntimeAssetManager::GetLoadedAssetByGuid<Texture>(guid);
-                        m_sheet.SetTexture(name, tex);
-                        break;
-                    }
-                    default:
-                        break;
-                    }
-                }
-            }
-
-            // 读取 Queue
-            if (auto queueObj = s->Object->At("Queue"))
-            {
-                uint32_t queueNum{};
-                if (Enum::StaticTryParse(cltypeof<BoxingShaderPassRenderQueueType>(), queueObj->AsString(), &queueNum))
-                {
-                    m_queue = static_cast<ShaderPassRenderQueueType>(queueNum);
-                }
-            }
-
-            // 读取 GraphicsPipelineOverride
-            if (auto overrideObj = s->Object->At("GraphicsPipelineOverride"))
-            {
-                m_graphicsPipelineOverride = mksptr(new ShaderConfigGraphicsPipeline());
-                m_graphicsPipelineOverrideFields = mksptr(new ObjectPropertyOverride());
-
-                for (const auto& key : overrideObj->GetKeys())
-                {
-                    if (auto field = m_graphicsPipelineOverride->GetType()->GetFieldInfo(key))
-                    {
-                        auto valueObj = overrideObj->At(key);
-                        auto value = ser::JsonSerializer::Deserialize(valueObj->ToString(), field->GetFieldType());
-                        if (value)
+                        if (auto field = m_graphicsPipelineOverride->GetType()->GetFieldInfo(key))
                         {
-                            field->SetValue(m_graphicsPipelineOverride.get(), value);
-                            m_graphicsPipelineOverrideFields->Paths->push_back(key);
+                            SPtr<jxcorlib::Object> fieldValue;
+                            auto fieldArchive = graphicsPipelineOverride.Field(key);
+                            if (fieldArchive.IsValid() && ser::ReadWriteArchiveValue(fieldArchive, fieldValue, field->GetFieldType()))
+                            {
+                                field->SetValue(m_graphicsPipelineOverride.get(), fieldValue);
+                                m_graphicsPipelineOverrideFields->Paths->push_back(key);
+                            }
                         }
                     }
                 }
             }
+        }
 
-            // 读取 shader
-            auto shaderObject = guid_t::parse(s->Object->At("Shader")->AsString());
-            auto shader = RuntimeAssetManager::GetLoadedAssetByGuid<Shader>(shaderObject);
-            SetShader(shader);
-
+        if (s.IsReading())
+        {
+            RCPtr<Shader> shader;
+            if (ser::ArchiveField(s, "Shader", shader))
+            {
+                SetShader(shader);
+            }
             RuntimeObjectManager::RebuildMessageBox(this);
         }
     }
@@ -292,26 +216,34 @@ namespace pulsar
 #pragma region MaterialParameters
     void Material::SetIntScalar(const index_string& name, int value)
     {
-        m_sheet.SetInt(name.to_string(), value);
+        const auto propertyName = name.to_string();
+        m_sheet.SetInt(propertyName, value);
+        m_parameterOverrides.insert(propertyName);
         m_isDirtyParameter = true;
     }
 
     void Material::SetFloat(const index_string& name, float value)
     {
-        m_sheet.SetFloat(name.to_string(), value);
+        const auto propertyName = name.to_string();
+        m_sheet.SetFloat(propertyName, value);
+        m_parameterOverrides.insert(propertyName);
         m_isDirtyParameter = true;
     }
 
     void Material::SetTexture(const index_string& name, const RCPtr<Texture>& value)
     {
-        m_sheet.SetTexture(name.to_string(), value);
+        const auto propertyName = name.to_string();
+        m_sheet.SetTexture(propertyName, value);
+        m_parameterOverrides.insert(propertyName);
         m_isDirtyParameter = true;
         RuntimeObjectManager::RebuildMessageBox(this);
     }
 
     void Material::SetVector4(const index_string& name, const Vector4f& value)
     {
-        m_sheet.SetFloat4(name.to_string(), value);
+        const auto propertyName = name.to_string();
+        m_sheet.SetFloat4(propertyName, value);
+        m_parameterOverrides.insert(propertyName);
         m_isDirtyParameter = true;
     }
 

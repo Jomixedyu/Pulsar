@@ -39,7 +39,6 @@ namespace pulsar
 
     class StaticMesh : public Mesh
     {
-        friend class StaticMeshAssetSerializer;
         CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::StaticMesh, Mesh)
         CORELIB_CLASS_ATTR(new AssetIconAttribute("PulsarEd/Icons/staticmesh.png"))
     public:
@@ -50,7 +49,7 @@ namespace pulsar
     public:
         static gfx::GFXVertexLayoutDescription StaticGetVertexLayout();
 
-        virtual void Serialize(AssetSerializer* s) override;
+        virtual void Serialize(ser::Archive& s) override;
 
         static RCPtr<StaticMesh> StaticCreate(
             string_view name,

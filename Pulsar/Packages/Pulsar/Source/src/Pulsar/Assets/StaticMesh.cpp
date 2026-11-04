@@ -1,10 +1,10 @@
 #include "Assets/StaticMesh.h"
 
+#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 #include <Pulsar/Rendering/MeshProxy.h>
 #include <Pulsar/Application.h>
 #include <Pulsar/Rendering/RenderThread.h>
 
-#include "AssetSerializerUtil.h"
 
 #include "EngineMath.h"
 #include <Pulsar/Assets/Shader.h>
@@ -105,40 +105,35 @@ namespace pulsar
         return layout;
     }
 
-    void StaticMesh::Serialize(AssetSerializer* s)
+    void StaticMesh::Serialize(ser::Archive& s)
     {
         base::Serialize(s);
-        if (!s->IsWrite)
-        {
-            m_sections.clear();
-            m_materialNames.clear();
-        }
 
-        sser::ReadWriteStream(s->GetStream(), s->IsWrite, m_sections);
-        if (s->IsWrite)
+        ser::ArchiveField(s, "MaterialNames", m_materialNames);
+        ser::ArchiveField(s, "Bounds", m_bounds);
+
+        // vertex data: packed binary, carried by the blob channel
+        ser::ArchiveBlobHandle sectionsBlob;
+        std::vector<uint8_t> packed;
+        if (s.IsWriting())
         {
-            auto materialNames = s->Object->New(ser::VarientType::Array);
-            for (auto& name : m_materialNames)
+            std::stringstream ss;
+            sser::ReadWriteStream(ss, true, m_sections);
+            packed.assign(std::istreambuf_iterator<char>(ss), std::istreambuf_iterator<char>{});
+            if (!WriteBlobData(GetAssetGuid(), packed.data(), packed.size(), sectionsBlob))
             {
-                materialNames->Push(name);
+                s.Fail();
+                return;
             }
-            s->Object->Add("MaterialNames", materialNames);
-
-            s->Object->Add("Bounds", AssetSerializerUtil::NewObject(s->Object, m_bounds));
         }
-        else
+        const bool sectionsAccepted = ser::ArchiveField(s, "Sections", sectionsBlob);
+        if (s.IsReading() && sectionsAccepted)
         {
-            if (auto materialNames = s->Object->At("MaterialNames"))
+            if (ReadBlobData(sectionsBlob, packed))
             {
-                for (int i = 0; i < materialNames->GetCount(); ++i)
-                {
-                    m_materialNames.push_back(materialNames->At(i)->AsString());
-                }
-            }
-
-            if (auto bound = s->Object->At("Bounds"))
-            {
-                m_bounds = AssetSerializerUtil::GetBounds3Object(bound);
+                std::stringstream ss;
+                ss.write(reinterpret_cast<const char*>(packed.data()), static_cast<std::streamsize>(packed.size()));
+                sser::ReadWriteStream(ss, false, m_sections);
             }
         }
     }

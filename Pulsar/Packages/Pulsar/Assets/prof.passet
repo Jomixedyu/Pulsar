@@ -1,11 +1,14 @@
 {
     "ChannelCount": 3,
-    "CompressedFormat": "ColorSRGB_Compressed",
+    "CompressedFormat": "ColorSRGBA_Compressed",
     "IsCompressedNativeData": true,
-    "IsSRGB": true,
     "Size": {
         "x": 793,
         "y": 793
+    },
+    "m_originMemory": {
+        "Id": "7925438ae4736e4d93077b862a6d3b0e",
+        "Offset": 0,
+        "Size": 284676
     }
-, "m_originMemory": { "Offset": 0, "Size": 284676 }
 }

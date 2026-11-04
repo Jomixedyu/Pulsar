@@ -1,11 +1,14 @@
 {
     "ChannelCount": 4,
-    "CompressedFormat": "BitmapRGBA",
+    "CompressedFormat": "MaskRGBA_Compressed",
     "IsCompressedNativeData": true,
-    "IsSRGB": false,
     "Size": {
         "x": 2048,
         "y": 2048
+    },
+    "m_originMemory": {
+        "Id": "b79f110645729844b27130a7d1d02e2f",
+        "Offset": 0,
+        "Size": 8059952
     }
-, "m_originMemory": { "Offset": 0, "Size": 8059952 }
 }

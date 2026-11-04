@@ -1,4 +1,5 @@
 #include <CoreLib/File.h>
+#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 #include <Pulsar/Application.h>
 #include <Pulsar/Assets/Texture2D.h>
 #include <Pulsar/Util/TextureCompressionUtil.h>
@@ -21,41 +22,31 @@ namespace pulsar
         e = (T)value;
     }
 
-    void Texture2D::Serialize(AssetSerializer* s)
+    void Texture2D::Serialize(ser::Archive& s)
     {
         base::Serialize(s);
-        if (s->IsWrite)
+
+        ser::ArchiveBlobHandle originMemoryBlob;
+        if (s.IsWriting())
         {
             assert(m_loadedOriginMemory);
-            sser::ReadWriteStream(s->GetStream(), s->IsWrite, m_originMemory);
-
-            s->Object->Add("IsCompressedNativeData", m_compressedOriginImage);
-
-            auto size = s->Object->New(ser::VarientType::Object);
-            size->Add("x", m_textureSize.x);
-            size->Add("y", m_textureSize.y);
-            s->Object->Add("Size", size);
-
-            s->Object->Add("ChannelCount", m_channelCount);
-
-            s->Object->Add("CompressedFormat", mkbox(m_compressionFormat)->GetName());
+            if (!WriteBlobData(GetAssetGuid(), m_originMemory.data(), m_originMemory.size(), originMemoryBlob))
+            {
+                s.Fail();
+                return;
+            }
         }
-        else // read
+        const bool originMemoryAccepted = ser::ArchiveField(s, NAMEOF(m_originMemory), originMemoryBlob);
+
+        ser::ArchiveField(s, "IsCompressedNativeData", m_compressedOriginImage);
+        ser::ArchiveField(s, "Size", m_textureSize);
+        ser::ArchiveField(s, "ChannelCount", m_channelCount);
+        ser::ArchiveField(s, "CompressedFormat", m_compressionFormat);
+
+        if (s.IsReading() && originMemoryAccepted)
         {
-            m_originMemory.clear();
-            sser::ReadWriteStream(s->GetStream(), s->IsWrite, m_originMemory);
-            m_compressedOriginImage = s->Object->At("IsCompressedNativeData")->AsBool();
-
-            auto size = s->Object->At("Size");
-            m_textureSize.x = size->At("x")->AsInt();
-            m_textureSize.y = size->At("y")->AsInt();
-
-            m_channelCount = s->Object->At("ChannelCount")->AsInt();
-
-            auto compressedFormat = s->Object->At("CompressedFormat")->AsString();
-            AssignEnum(m_compressionFormat, compressedFormat);
-
-            m_loadedOriginMemory = true;
+            if (ReadBlobData(originMemoryBlob, m_originMemory))
+                m_loadedOriginMemory = true;
         }
     }
 

@@ -1,5 +1,4 @@
 #include "Assets/AnimatorController.h"
-#include "AssetSerializerUtil.h"
 #include <Pulsar/AssetObject.h>
 
 namespace pulsar
@@ -7,35 +6,38 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // 序列化辅助
     // -----------------------------------------------------------------------
-    static void SerializeParam(std::iostream& s, bool w, AnimatorParam& p)
+    static void ReadWriteArchiveValue(ser::Archive s, AnimatorParam& v)
     {
-        sser::ReadWriteStream(s, w, p.Name);
-        sser::ReadWriteStream(s, w, (int32_t&)p.Type);
-        sser::ReadWriteStream(s, w, p.FloatValue);
-        sser::ReadWriteStream(s, w, p.IntValue);
-        sser::ReadWriteStream(s, w, p.BoolValue);
+        ser::ArchiveField(s, "Name", v.Name);
+        ser::ArchiveField(s, "Type", v.Type);
+        ser::ArchiveField(s, "FloatValue", v.FloatValue);
+        ser::ArchiveField(s, "IntValue", v.IntValue);
+        ser::ArchiveField(s, "BoolValue", v.BoolValue);
     }
 
-    static void SerializeCondition(std::iostream& s, bool w, AnimatorCondition& c)
+    static void ReadWriteArchiveValue(ser::Archive s, AnimatorCondition& v)
     {
-        sser::ReadWriteStream(s, w, c.ParamName);
-        sser::ReadWriteStream(s, w, (int32_t&)c.Op);
-        sser::ReadWriteStream(s, w, c.Threshold);
+        ser::ArchiveField(s, "ParamName", v.ParamName);
+        ser::ArchiveField(s, "Op", v.Op);
+        ser::ArchiveField(s, "Threshold", v.Threshold);
     }
 
-    static void SerializeTransition(std::iostream& s, bool w, AnimatorTransition& t)
+    static void ReadWriteArchiveValue(ser::Archive s, AnimatorTransition& v)
     {
-        sser::ReadWriteStream(s, w, t.FromState);
-        sser::ReadWriteStream(s, w, t.ToState);
-        sser::ReadWriteStream(s, w, t.HasExitTime);
-        sser::ReadWriteStream(s, w, t.ExitTime);
-        sser::ReadWriteStream(s, w, t.Duration);
+        ser::ArchiveField(s, "FromState", v.FromState);
+        ser::ArchiveField(s, "ToState", v.ToState);
+        ser::ArchiveField(s, "HasExitTime", v.HasExitTime);
+        ser::ArchiveField(s, "ExitTime", v.ExitTime);
+        ser::ArchiveField(s, "Duration", v.Duration);
+        ser::ArchiveField(s, "Conditions", v.Conditions);
+    }
 
-        uint32_t count = (uint32_t)t.Conditions.size();
-        sser::ReadWriteStream(s, w, count);
-        if (!w) t.Conditions.resize(count);
-        for (auto& c : t.Conditions)
-            SerializeCondition(s, w, c);
+    static void ReadWriteArchiveValue(ser::Archive s, AnimatorState& v)
+    {
+        ser::ArchiveField(s, "Name", v.Name);
+        ser::ArchiveField(s, "Clip", v.Clip);
+        ser::ArchiveField(s, "Speed", v.Speed);
+        ser::ArchiveField(s, "Loop", v.Loop);
     }
 
     // -----------------------------------------------------------------------
@@ -108,78 +110,15 @@ namespace pulsar
     }
 
     // --- Serialize ---
-    void AnimatorController::Serialize(AssetSerializer* s)
+    void AnimatorController::Serialize(ser::Archive& s)
     {
         base::Serialize(s);
-        auto& stream  = s->GetStream();
-        bool  isWrite = s->IsWrite;
-
-        // DefaultState（JSON）
-        if (isWrite)
-            s->Object->Add("DefaultState", s->Object->New(ser::VarientType::String)->Assign(m_defaultState));
-        else
-            if (auto v = s->Object->At("DefaultState")) m_defaultState = v->AsString();
-
-        // Params（binary stream）
-        {
-            uint32_t count = (uint32_t)m_params.size();
-            sser::ReadWriteStream(stream, isWrite, count);
-            if (!isWrite) m_params.resize(count);
-            for (auto& p : m_params) SerializeParam(stream, isWrite, p);
-        }
-
-        // Transitions（binary stream）
-        {
-            uint32_t count = (uint32_t)m_transitions.size();
-            sser::ReadWriteStream(stream, isWrite, count);
-            if (!isWrite) m_transitions.resize(count);
-            for (auto& t : m_transitions) SerializeTransition(stream, isWrite, t);
-        }
-
-        // States：name/speed/loop 走 binary stream，clip 走 GUID（JSON array）
-        {
-            uint32_t stateCount = (uint32_t)m_states.size();
-            sser::ReadWriteStream(stream, isWrite, stateCount);
-            if (!isWrite) m_states.resize(stateCount);
-            for (auto& st : m_states)
-            {
-                sser::ReadWriteStream(stream, isWrite, st.Name);
-                sser::ReadWriteStream(stream, isWrite, st.Speed);
-                sser::ReadWriteStream(stream, isWrite, st.Loop);
-            }
-
-            // 兜底：States 读完后，如果 m_defaultState 为空则用第一个
-            if (!isWrite && m_defaultState.empty() && !m_states.empty())
-                m_defaultState = m_states.front().Name;
-        }
-
-        // State Clip GUIDs（JSON array）
-        if (isWrite)
-        {
-            auto arr = s->Object->New(ser::VarientType::Array);
-            for (auto& st : m_states)
-            {
-                auto guidStr = s->Object->New(ser::VarientType::String);
-                guidStr->Assign(st.Clip ? st.Clip->GetAssetGuid().to_string() : "");
-                arr->Push(guidStr);
-            }
-            s->Object->Add("StateClips", arr);
-        }
-        else
-        {
-            if (auto arr = s->Object->At("StateClips"))
-            {
-                for (int i = 0; i < (int)m_states.size() && i < (int)arr->GetCount(); ++i)
-                {
-                    auto guidStr = arr->At(i)->AsString();
-                    if (!guidStr.empty())
-                    {
-                        auto guid = guid_t::parse(guidStr);
-                        m_states[i].Clip = RuntimeAssetManager::GetLoadedAssetByGuid<AnimationClip>(guid);
-                    }
-                }
-            }
-        }
+        ser::ArchiveField(s, "DefaultState", m_defaultState);
+        ser::ArchiveField(s, "Params", m_params);
+        ser::ArchiveField(s, "Transitions", m_transitions);
+        ser::ArchiveField(s, "States", m_states);
+        if (s.IsReading() && m_defaultState.empty() && !m_states.empty())
+            m_defaultState = m_states.front().Name;
     }
 
     void AnimatorController::OnCollectAssetDependencies(array_list<jxcorlib::guid_t>& deps)

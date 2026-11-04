@@ -1,13 +1,13 @@
 #include "AssetObject.h"
+#include "Assets/NodeCollection.h"
+
+#include <cassert>
 #include <sstream>
+#include <CoreLib.Serialization/BlobManager.h>
 
 namespace pulsar
 {
 
-    void AssetObject::Serialize(AssetSerializer* s)
-    {
-        // read or write
-    }
     AssetObject::AssetObject()
     {
         init_sptr_member(m_importFiles);
@@ -99,16 +99,28 @@ namespace pulsar
             return {};
         }
 
-        auto obj = ser::CreateVarient("json");
+        ser::ArchiveValue root;
+        root.SetObject();
+        ser::MemoryBlobManager blobs;
+        ObjectBlobManagerScope blobScope(blobs);
 
-        std::stringstream ss;
+        {
+            auto write = CreateObjectArchive(root);
+            asset->Serialize(write);
+            if (write.HasError()) return {};
 
-        AssetSerializer write { obj, ss, true, true};
-        asset->Serialize(&write);
+        }
 
-        AssetSerializer read { obj, ss, false, true};
+        const auto& readRoot = root;
+        auto read = CreateObjectArchive(readRoot);
         auto newAsset = NewAssetObject(asset->GetType());
-        newAsset->Serialize(&read);
+        if (auto sourceCollection = cast<NodeCollection>(asset))
+        {
+            auto targetCollection = cast<NodeCollection>(newAsset);
+            targetCollection->SetSerializationSourceCollectionGuid(sourceCollection->GetAssetGuid());
+        }
+        newAsset->Serialize(read);
+
 
         return newAsset;
     }

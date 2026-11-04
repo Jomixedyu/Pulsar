@@ -6,7 +6,7 @@
 
 namespace pulsar
 {
-    void TransformComponent::Serialize(SceneObjectSerializer* s)
+    void TransformComponent::Serialize(ser::Archive& s)
     {
         // m_parent/m_children 是 SceneObjectPtr，自动序列化为 asset_guid;scene_guid
         base::Serialize(s);

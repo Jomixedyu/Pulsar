@@ -1,5 +1,7 @@
 #include <CoreLib/Guid.h>
 #include "ObjectBase.h"
+#include "ObjectSerialization.h"
+#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 #include <map>
 #include <ranges>
 
@@ -362,6 +364,11 @@ namespace pulsar
         assert(!this->m_objectHandle);
         RuntimeObjectManager::NewInstance(self());
         this->OnConstruct();
+    }
+
+    void ObjectBase::Serialize(ser::Archive& s)
+    {
+        ser::ReadWriteArchiveValue(s, *this);
     }
 
     void ObjectBase::PostEditChange(FieldInfo* info)

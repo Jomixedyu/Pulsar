@@ -1,6 +1,5 @@
 #pragma once
 #include "ObjectBase.h"
-#include <CoreLib.Serialization/ObjectSerializer.h>
 
 namespace pulsar
 {
@@ -30,43 +29,12 @@ namespace pulsar
     };
 
 
-    class ISceneObjectFinder
-    {
-    public:
-        virtual ~ISceneObjectFinder() = default;
-        virtual ObjectPtr<SceneObject> FindSceneObject(guid_t sceneObjId) const = 0;
-        virtual void AddSceneObjectToFinder(const guid_t& guid, const ObjectPtr<SceneObject>& obj) = 0;
-
-        void AddSceneObjectToFinder(const ObjectPtr<SceneObject>& obj)
-        {
-            AddSceneObjectToFinder(obj->GetSceneObjectGuid(), obj);
-        }
-    };
-
-
-    struct SceneObjectSerializer
-    {
-        SceneObjectSerializer(ser::VarientRef obj, bool isWrite, bool editorData,
-                              ISceneObjectFinder* sceneObjectFinder = nullptr)
-            : Object(std::move(obj)),
-              IsWrite(isWrite),
-              HasEditorData(editorData),
-              SceneObjectFinder(sceneObjectFinder)
-        {
-        }
-
-        SceneObjectSerializer(const SceneObjectSerializer&) = delete;
-        SceneObjectSerializer(SceneObjectSerializer&&) = delete;
-    public:
-        ISceneObjectFinder* SceneObjectFinder;
-        ser::VarientRef Object;
-        const bool IsWrite;
-        const bool HasEditorData;
-    };
 
     struct SceneObjectPtrBase
     {
         SPtr<ManagedPointer> ManagedPtr;
+        guid_t CollectionGuid;
+        guid_t SceneObjectGuid;
 
         SceneObjectPtrBase() = default;
         SceneObjectPtrBase(const SceneObjectPtrBase&) = default;
@@ -112,6 +80,8 @@ namespace pulsar
         void Reset()
         {
             ManagedPtr = nullptr;
+            CollectionGuid = {};
+            SceneObjectGuid = {};
         }
         operator bool() const
         {
@@ -186,6 +156,8 @@ namespace pulsar
         SceneObjectPtr<T>& operator=(const SceneObjectPtr<U>& o)
         {
             ManagedPtr = o.ManagedPtr;
+            CollectionGuid = o.CollectionGuid;
+            SceneObjectGuid = o.SceneObjectGuid;
             return *this;
         }
 

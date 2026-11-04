@@ -13,31 +13,37 @@ namespace pulsar
         init_sptr_member(m_colorCurveAssets);
     }
 
-    void CurveLinearColorAtlas::Serialize(AssetSerializer* s)
+    void CurveLinearColorAtlas::Serialize(ser::Archive& s)
     {
         base::Serialize(s);
-        if (s->IsWrite)
+        ser::ArchiveField(s, "width", m_width);
+        ser::ArchiveField(s, "height", m_height);
+
+        auto curves = s.Field("curves");
+        size_t count = s.IsWriting() ? m_colorCurveAssets->size() : 0;
+        if (curves.Array(count))
         {
-            s->Object->Add("width", m_width);
-            s->Object->Add("height", m_height);
-            auto list = s->Object->New(ser::VarientType::Array);
-            for (auto& element : *m_colorCurveAssets)
+            if (s.IsReading())
+                m_colorCurveAssets->clear();
+
+            for (size_t i = 0; i < count; ++i)
             {
-                list->Push(element.GetGuid().to_string());
+                std::string guidStr;
+                if (s.IsWriting())
+                    guidStr = m_colorCurveAssets->at(i).GetGuid().to_string();
+
+                ser::ReadWriteArchiveValue(curves.Element(i), guidStr);
+
+                if (s.IsReading())
+                {
+                    WeakAssetPtr<CurveLinearColor> curve = guidStr;
+                    m_colorCurveAssets->push_back(curve.Get());
+                }
             }
-            s->Object->Add("curves", list);
         }
-        else
+
+        if (s.IsReading())
         {
-            m_width = s->Object->At("width")->AsInt();
-            m_height = s->Object->At("height")->AsInt();
-            m_colorCurveAssets->clear();
-            auto curves = s->Object->At("curves");
-            for (int i = 0; i < curves->GetCount(); ++i)
-            {
-                WeakAssetPtr<CurveLinearColor> curve = curves->At(i)->AsString();
-                m_colorCurveAssets->push_back(curve.Get());
-            }
             RebuildObserver();
             Generate();
         }

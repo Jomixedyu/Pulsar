@@ -1,5 +1,5 @@
 #include "Assets/AnimationClip.h"
-#include "AssetSerializerUtil.h"
+#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 #include "EngineMath.h"
 #include <Pulsar/AssetObject.h>
 
@@ -81,59 +81,82 @@ namespace pulsar
         return nullptr;
     }
 
-    void AnimationClip::Serialize(AssetSerializer* s)
+    void AnimationClip::Serialize(ser::Archive& s)
     {
         base::Serialize(s);
-        auto& stream  = s->GetStream();
-        bool  isWrite = s->IsWrite;
-
-        // --- 基础属性（JSON）---
-        if (isWrite)
-        {
-            s->Object->Add("Duration", s->Object->New(ser::VarientType::Number)->Assign(m_duration));
-            s->Object->Add("FPS",      s->Object->New(ser::VarientType::Number)->Assign(m_fps));
-        }
-        else
-        {
-            if (auto v = s->Object->At("Duration")) m_duration = v->AsFloat();
-            if (auto v = s->Object->At("FPS"))      m_fps      = v->AsFloat();
+        ser::ArchiveField(s, "Duration", m_duration);
+        ser::ArchiveField(s, "FPS", m_fps);
+        // clear before touching the array so a missing/invalid "Tracks" node
+        // still resets the track list instead of leaving stale tracks behind
+        if (s.IsReading())
             m_tracks.clear();
-        }
-
-        // --- Tracks（二进制流）---
-        uint32_t trackCount = static_cast<uint32_t>(m_tracks.size());
-        sser::ReadWriteStream(stream, isWrite, trackCount);
-        if (!isWrite) m_tracks.resize(trackCount);
-
-        for (auto& t : m_tracks)
+        auto tracks = s.Field("Tracks");
+        size_t count = s.IsWriting() ? m_tracks.size() : 0;
+        if (tracks.Array(count))
         {
-            int32_t typeInt = 0;
-            if (isWrite)
+            for (size_t i = 0; i < count; ++i)
             {
-                typeInt = static_cast<int32_t>(t->TrackType);
-            }
-            sser::ReadWriteStream(stream, isWrite, typeInt);
-            if (!isWrite)
-            {
-                auto trackType = static_cast<AnimationTrackType>(typeInt);
-                if (trackType == AnimationTrackType::Transform)
-                    t = mksptr(new TransformAnimationTrack());
-                else
-                    t = mksptr(new PropertyAnimationTrack());
-                t->TrackType = trackType;
-            }
-
-            sser::ReadWriteStream(stream, isWrite, t->Name);
-
-            if (t->TrackType == AnimationTrackType::Transform)
-            {
-                auto transformTrack = sptr_cast<TransformAnimationTrack>(t);
-                SerializeTransformAnimTrack(stream, isWrite, *transformTrack);
-            }
-            else
-            {
-                auto propTrack = sptr_cast<PropertyAnimationTrack>(t);
-                SerializePropertyAnimTrack(stream, isWrite, *propTrack);
+                auto item = tracks.Element(i);
+                const bool objectValid = item.Object();
+                int32_t typeInt = 0;
+                std::string name;
+                if (s.IsWriting())
+                {
+                    typeInt = static_cast<int32_t>(m_tracks[i]->TrackType);
+                    name = m_tracks[i]->Name;
+                }
+                bool typeValid = false;
+                bool nameValid = false;
+                bool dataValid = false;
+                ser::ArchiveBlobHandle dataBlob;
+                std::vector<uint8_t> packed;
+                if (objectValid)
+                {
+                    typeValid = ser::ArchiveField(item, "Type", typeInt);
+                    nameValid = ser::ArchiveField(item, "Name", name);
+                    // keyframe payload: bulk float data through the blob channel
+                    if (s.IsWriting())
+                    {
+                        std::stringstream ss;
+                        auto& t = m_tracks[i];
+                        if (t->TrackType == AnimationTrackType::Transform)
+                            SerializeTransformAnimTrack(ss, true, *sptr_cast<TransformAnimationTrack>(t));
+                        else
+                            SerializePropertyAnimTrack(ss, true, *sptr_cast<PropertyAnimationTrack>(t));
+                        packed.assign(std::istreambuf_iterator<char>(ss), std::istreambuf_iterator<char>{});
+                        if (!WriteBlobData(GetAssetGuid(), packed.data(), packed.size(), dataBlob))
+                        {
+                            s.Fail();
+                            return;
+                        }
+                    }
+                    dataValid = ser::ArchiveField(item, "Data", dataBlob);
+                }
+                if (s.IsReading() && typeValid && nameValid && dataValid)
+                {
+                    if (ReadBlobData(dataBlob, packed))
+                    {
+                        const auto trackType = static_cast<AnimationTrackType>(typeInt);
+                        std::stringstream ss;
+                        ss.write(reinterpret_cast<const char*>(packed.data()), static_cast<std::streamsize>(packed.size()));
+                        SPtr<AnimationTrack> track;
+                        if (trackType == AnimationTrackType::Transform)
+                        {
+                            auto t = mksptr(new TransformAnimationTrack());
+                            SerializeTransformAnimTrack(ss, false, *t);
+                            track = t;
+                        }
+                        else
+                        {
+                            auto t = mksptr(new PropertyAnimationTrack());
+                            SerializePropertyAnimTrack(ss, false, *t);
+                            track = t;
+                        }
+                        track->TrackType = trackType;
+                        track->Name = name;
+                        m_tracks.push_back(track);
+                    }
+                }
             }
         }
     }

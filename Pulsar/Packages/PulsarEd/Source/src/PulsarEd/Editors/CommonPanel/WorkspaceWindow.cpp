@@ -653,12 +653,15 @@ namespace pulsared
     {
         auto node = (AssetFileNode*)data;
 
-        Type* assetType = node->GetAssetType();
+        Type* assetType = node->GetAssetType();   // null for orphan assets whose type was removed
 
-        auto title = StringUtil::Concat(StringUtil::FriendlyName(node->AssetName), " ( ", StringUtil::FriendlyName(assetType->GetShortName()), " ) ");
+        const string shortName = assetType ? assetType->GetShortName() : "<unknown>";
+        const string typeName  = assetType ? assetType->GetName()      : node->AssetMeta ? node->AssetMeta->Type : "<no meta>";
+
+        auto title = StringUtil::Concat(StringUtil::FriendlyName(node->AssetName), " ( ", StringUtil::FriendlyName(shortName), " ) ");
         ImGui::SeparatorText(title.c_str());
 
-        ImGui::Text(("Type: " + assetType->GetName()).c_str());
+        ImGui::Text(("Type: " + typeName).c_str());
 
         ImGui::Text(("Path: " + node->AssetPath).c_str());
         ImGui::Text(("DiskPath: " + node->GetPhysicsPathUTF8()).c_str());

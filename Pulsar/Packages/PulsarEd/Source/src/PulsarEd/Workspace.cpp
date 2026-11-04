@@ -61,6 +61,8 @@ namespace pulsared
         Logger::Log("open workspace: " + project_path);
 
         OnWorkspaceOpened.Invoke();
+
+
         return true;
     }
 

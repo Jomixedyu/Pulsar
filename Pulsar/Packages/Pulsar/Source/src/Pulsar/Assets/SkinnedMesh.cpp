@@ -1,10 +1,10 @@
 #include "Assets/SkinnedMesh.h"
 
+#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 #include <Pulsar/Rendering/MeshProxy.h>
 #include <Pulsar/Application.h>
 #include <Pulsar/Rendering/RenderThread.h>
 
-#include "AssetSerializerUtil.h"
 #include "EngineMath.h"
 #include <Pulsar/AssetObject.h>
 
@@ -151,53 +151,36 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // Serialize  （v2: SkeletonSerialize 以 GUID 引用方式存储）
     // -----------------------------------------------------------------------
-    void SkinnedMesh::Serialize(AssetSerializer* s)
+    void SkinnedMesh::Serialize(ser::Archive& s)
     {
         base::Serialize(s);
-        auto& stream  = s->GetStream();
-        bool  isWrite = s->IsWrite;
-
-        if (!isWrite)
+        ser::ArchiveField(s, "Skeleton", m_skeleton);
+        ser::ArchiveField(s, "MaterialNames", m_materialNames);
+        // vertex data: packed binary, carried by the blob channel
+        ser::ArchiveBlobHandle sectionsBlob;
+        std::vector<uint8_t> packed;
+        if (s.IsWriting())
         {
-            m_sections.clear();
-            m_materialNames.clear();
-        }
-
-        // --- Skeleton 引用（JSON 侧存 GUID 字符串）---
-        if (s->IsWrite)
-        {
-            auto guidStr = s->Object->New(ser::VarientType::String);
-            guidStr->Assign(m_skeleton ? m_skeleton->GetAssetGuid().to_string() : "");
-            s->Object->Add("Skeleton", guidStr);
-        }
-        else
-        {
-            if (auto skObj = s->Object->At("Skeleton"))
+            std::stringstream ss;
+            sser::ReadWriteStream(ss, true, m_sections);
+            packed.assign(std::istreambuf_iterator<char>(ss), std::istreambuf_iterator<char>{});
+            if (!WriteBlobData(GetAssetGuid(), packed.data(), packed.size(), sectionsBlob))
             {
-                auto guid = guid_t::parse(skObj->AsString());
-                m_skeleton = RuntimeAssetManager::GetLoadedAssetByGuid<Skeleton>(guid);
+                s.Fail();
+                return;
             }
         }
-
-        // --- Sections（二进制流）---
-        uint32_t sectionCount = static_cast<uint32_t>(m_sections.size());
-        sser::ReadWriteStream(stream, isWrite, sectionCount);
-        if (!isWrite) m_sections.resize(sectionCount);
-        for (auto& section : m_sections)
-            ReadWriteStream(stream, isWrite, section);
-
-        // --- MaterialNames（JSON 侧）---
-        if (s->IsWrite)
+        const bool sectionsAccepted = ser::ArchiveField(s, "Sections", sectionsBlob);
+        if (s.IsReading() && sectionsAccepted)
         {
-            auto arr = s->Object->New(ser::VarientType::Array);
-            for (auto& name : m_materialNames) arr->Push(name);
-            s->Object->Add("MaterialNames", arr);
-        }
-        else
-        {
-            if (auto arr = s->Object->At("MaterialNames"))
-                for (int i = 0; i < arr->GetCount(); ++i)
-                    m_materialNames.push_back(arr->At(i)->AsString());
+            if (ReadBlobData(sectionsBlob, packed))
+            {
+                array_list<SkinnedMeshSection> sections;
+                std::stringstream ss;
+                ss.write(reinterpret_cast<const char*>(packed.data()), static_cast<std::streamsize>(packed.size()));
+                sser::ReadWriteStream(ss, false, sections);
+                m_sections = std::move(sections);
+            }
         }
     }
 

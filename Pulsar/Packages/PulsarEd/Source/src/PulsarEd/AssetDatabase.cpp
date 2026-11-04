@@ -1,11 +1,18 @@
 #include "AssetDatabase.h"
+
+#include <cassert>
 #include "AssetProviders/AssetProvider.h"
+#include "EditorBlobManager.h"
+#include "AssetFileTransaction.h"
 #include "Workspace.h"
 #include <CoreLib.Serialization/JsonSerializer.h>
+#include <CoreLib.Serialization/JsonFormat.h>
+#include <CoreLib.Serialization/BlobManager.h>
 #include <CoreLib/File.h>
 #include <PulsarEd/AssetProviders/AssetProvider.h>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <gfx/GFXImage.h>
 #include <ranges>
 #include <unordered_set>
@@ -13,6 +20,12 @@
 
 namespace pulsared
 {
+
+    static std::recursive_mutex& _AssetFileMutex()
+    {
+        static std::recursive_mutex mutex;
+        return mutex;
+    }
 
     static auto& _DirtyObjects()
     {
@@ -45,6 +58,13 @@ namespace pulsared
             {
                 newNode->AssetMeta = ser::JsonSerializer::Deserialize<AssetMetaData>(FileUtil::ReadAllText(newNode->PhysicsPath.string()));
                 assert(newNode->AssetMeta->Guid);
+
+                if (!AssemblyManager::GlobalFindType(newNode->AssetMeta->Type))
+                {
+                    // orphan asset: its type no longer exists in the engine; keep it out of the tree
+                    Logger::Log("asset skipped, unknown type [" + newNode->AssetMeta->Type + "]: " + newNode->PhysicsPath.string(), LogLevel::Warning);
+                    continue;
+                }
             }
             else if (!newNode->IsFolder)
             {
@@ -79,16 +99,17 @@ namespace pulsared
         physicMeta.replace_extension(".pmeta");
 
         auto physicAsset = physic;
-        physicAsset.replace_extension(".pa");
+        physicAsset.replace_extension(".passet");
 
         auto physicBinary = physic;
-        physicBinary.replace_extension(".pba");
+        physicBinary.replace_extension(".pblob");
 
         return { physicMeta, physicAsset, physicBinary };
     }
 
     RCPtr<AssetObject> AssetDatabase::LoadAssetAtPath(string_view path)
     {
+        std::lock_guard lock(_AssetFileMutex());
         // string pathStr{path};
 
         if(auto id = GetGuidByPath(path))
@@ -123,7 +144,10 @@ namespace pulsared
         {
             for(auto& depend : *meta->Dependencies)
             {
-                dependencies.push_back(AssetDatabase::LoadAssetById(depend));
+            {
+                auto dep = AssetDatabase::LoadAssetById(depend);
+                dependencies.push_back(dep);
+            }
             }
         }
 
@@ -132,17 +156,14 @@ namespace pulsared
         assetObj->SetName(node->AssetName);
         {
             auto assetPath = node->PhysicsPath;
-            assetPath.replace_extension({".pa"});
-
-            auto assetBinPath = node->PhysicsPath;
-            assetBinPath.replace_extension({".pba"});
+            assetPath.replace_extension({".passet"});
 
             auto fileJson = FileUtil::ReadAllText(assetPath.string());
-            auto objser = ser::CreateVarient("json");
-            objser->AssignParse(fileJson);
-
-            auto serializer = AssetSerializer{objser, assetBinPath, false, true};
-            assetObj->Serialize(&serializer);
+            auto root = ser::json::Parse(fileJson);
+            EditorBlobManager::AssetScope blobScope(meta->Guid);
+            const auto& readRoot = *root;
+            auto serializer = CreateObjectArchive(readRoot);
+            assetObj->Serialize(serializer);
         }
 
         return assetObj;
@@ -240,18 +261,18 @@ namespace pulsared
 
     void AssetDatabase::Save(const RCPtr<AssetObject>& asset)
     {
-        if (!asset)
-            return;
-        if (!IsDirty(asset))
-        {
-            return;
-        }
-        bool result = OnRequestSaveAsset.IsValidReturnInvoke(asset);
+        if (!asset || !IsDirty(asset)) return;
+        if (!OnRequestSaveAsset.IsValidReturnInvoke(asset)) return;
 
-        if (result)
         {
+            std::lock_guard lock(_AssetFileMutex());
             auto assetPath = GetPathByAsset(asset);
             auto node = FileTree->Find(assetPath);
+            if (!node || !node->AssetMeta)
+            {
+                Logger::Log("Failed to find asset metadata for save: " + assetPath, LogLevel::Error);
+                return;
+            }
             auto meta = node->AssetMeta;
             ser::JsonSerializerSettings metaJsonSettings{};
             metaJsonSettings.IndentSpace = 4;
@@ -262,23 +283,79 @@ namespace pulsared
             meta->Dependencies->clear();
             asset->OnCollectAssetDependencies(*meta->Dependencies);
             auto metaJson = ser::JsonSerializer::Serialize(node->AssetMeta.get(), metaJsonSettings);
-            FileUtil::WriteAllText(node->PhysicsPath, metaJson);
 
             auto assetPhysicalPath = node->PhysicsPath;
-            assetPhysicalPath.replace_extension({".pa"});
+            assetPhysicalPath.replace_extension({".passet"});
 
             auto assetBinPath = node->PhysicsPath;
-            assetBinPath.replace_extension({".pba"});
+            assetBinPath.replace_extension({".pblob"});
 
-            const ser::VarientRef textAssetObject = ser::CreateVarient("json");
+            auto tempJsonPath = assetPhysicalPath;
+            tempJsonPath += ".tmp";
+            auto tempBlobPath = assetBinPath;
+            tempBlobPath += ".tmp";
+            auto tempMetaPath = node->PhysicsPath;
+            tempMetaPath += ".tmp";
+            std::error_code ec;
+            for (const auto& temporary : { tempJsonPath, tempBlobPath, tempMetaPath })
+            {
+                std::filesystem::remove(temporary, ec);
+                if (ec)
+                {
+                    Logger::Log("Failed to remove stale temporary file " + temporary.string() + ": " + ec.message(), LogLevel::Error);
+                    return;
+                }
+            }
+            auto cleanup = [&]()
+            {
+                for (const auto& temporary : { tempJsonPath, tempBlobPath, tempMetaPath })
+                {
+                    std::error_code cleanupError;
+                    std::filesystem::remove(temporary, cleanupError);
+                    if (cleanupError)
+                        Logger::Log("Failed to clean temporary file " + temporary.string() + ": " + cleanupError.message(), LogLevel::Warning);
+                }
+            };
 
-            auto ser = AssetSerializer{textAssetObject, assetBinPath, true, true};
-            asset->Serialize(&ser);
+            auto serializer = ser::Archive::CreateWriter();
+            serializer.Object();
+            asset->Serialize(serializer);
+            if (serializer.HasError())
+            {
+                cleanup();
+                Logger::Log("Failed to serialize asset: " + assetPath, LogLevel::Error);
+                return;
+            }
+            if (!FileUtil::WriteAllText(tempJsonPath, ser::json::Stringify(*serializer.GetValue(), true)) ||
+                !FileUtil::WriteAllText(tempMetaPath, metaJson))
+            {
+                cleanup();
+                Logger::Log("Failed to stage asset files: " + assetPath, LogLevel::Error);
+                return;
+            }
 
-            FileUtil::WriteAllText(assetPhysicalPath, textAssetObject->ToString());
+            const bool hasTempBlob = std::filesystem::exists(tempBlobPath, ec);
+            if (ec)
+            {
+                cleanup();
+                Logger::Log("Failed to inspect staged blob: " + ec.message(), LogLevel::Error);
+                return;
+            }
+            std::vector<AssetFileUpdate> updates;
+            updates.push_back({ assetPhysicalPath, tempJsonPath });
+            updates.push_back({ assetBinPath, hasTempBlob ? std::optional<std::filesystem::path>(tempBlobPath) : std::nullopt });
+            updates.push_back({ node->PhysicsPath, tempMetaPath });
+            auto transaction = CommitAssetFiles(updates, guid_t::create_new().to_string());
+            cleanup();
+            if (!transaction.Succeeded)
+            {
+                Logger::Log("Failed to save asset " + assetPath + ": " + transaction.Message, LogLevel::Error);
+                return;
+            }
+            if (!transaction.Message.empty()) Logger::Log(transaction.Message, LogLevel::Warning);
+
             node->IsPhysicsFile = true;
             node->IsCreated = true;
-
             ResolveDirty(asset);
         }
 
@@ -287,12 +364,13 @@ namespace pulsared
 
     void AssetDatabase::SaveAll()
     {
-        auto& copy = _DirtyObjects();
+        auto copy = _DirtyObjects();
 
         for (auto& item : copy)
         {
             Save(item);
         }
+
     }
 
     void AssetDatabase::NewAsset(string_view folderPath, string_view assetName, Type* assetType)

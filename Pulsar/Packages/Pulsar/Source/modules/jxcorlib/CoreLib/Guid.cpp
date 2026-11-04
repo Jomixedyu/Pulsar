@@ -87,33 +87,45 @@ namespace jxcorlib
         return char_to_num(str[0]) * 16 + char_to_num(str[1]);
     }
 
-    guid_t guid_t::parse(std::string_view str)
+    bool guid_t::try_parse(std::string_view str, guid_t& out)
     {
-        guid_t guid;
-        char buffer[33];
-        buffer[32] = 0;
-
+        char buffer[32];
         if (str.length() == 32)
         {
             ::memcpy(buffer, str.data(), 32);
         }
-        else if (str.length() == 32 + 4) /* 8-4-4-4-12 */
+        else if (str.length() == 36) /* 8-4-4-4-12 */
         {
+            if (str[8] != '-' || str[13] != '-' || str[18] != '-' || str[23] != '-')
+                return false;
             ::memcpy(buffer, str.data(), 8);
-            ::memcpy(buffer + 8, str.data() + 8 + 1, 4);
-            ::memcpy(buffer + 12, str.data() + 12 + 2, 4);
-            ::memcpy(buffer + 16, str.data() + 16 + 3, 4);
-            ::memcpy(buffer + 20, str.data() + 20 + 4, 12);
+            ::memcpy(buffer + 8, str.data() + 9, 4);
+            ::memcpy(buffer + 12, str.data() + 14, 4);
+            ::memcpy(buffer + 16, str.data() + 19, 4);
+            ::memcpy(buffer + 20, str.data() + 24, 12);
         }
         else
         {
-            return guid;
+            return false;
         }
 
-        for (size_t i = 0; i < 16; i++)
+        for (char c : buffer)
         {
-            *((uint8_t*)&guid.x + i) = hex_to_byte(buffer + i * 2);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')))
+                return false;
         }
+
+        guid_t parsed;
+        for (size_t i = 0; i < 16; i++)
+            *((uint8_t*)&parsed.x + i) = hex_to_byte(buffer + i * 2);
+        out = parsed;
+        return true;
+    }
+
+    guid_t guid_t::parse(std::string_view str)
+    {
+        guid_t guid;
+        try_parse(str, guid);
         return guid;
     }
 

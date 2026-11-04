@@ -1,6 +1,6 @@
 #include "Components/Component.h"
+#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 
-#include "CoreLib.Serialization/JsonSerializer.h"
 
 #include <Pulsar/AssetObject.h>
 #include <Pulsar/Components/Component.h>
@@ -12,50 +12,10 @@
 namespace pulsar
 {
 
-    class ComponentSerializeHook : public ser::ISerializeObjectHook
+
+    void Component::Serialize(ser::Archive& s)
     {
-    public:
-        ComponentSerializeHook(SceneObjectSerializer* s) : s(s) {}
-
-        bool IStringify_Parse(Object* object, const string& value) override
-        {
-            auto* boxing = dynamic_cast<BoxingSceneObjectPtrBase*>(object);
-            if (!boxing)
-                return false;
-
-            // 优先用 finder 重定向（CombineFrom 时注入临时 finder）
-            if (s->SceneObjectFinder)
-            {
-                guid_t collectionGuid;
-                guid_t sceneObjId;
-                BoxingSceneObjectPtrBase::Parse(value, collectionGuid, sceneObjId);
-
-                if (auto found = s->SceneObjectFinder->FindSceneObject(sceneObjId))
-                {
-                    boxing->ptr = SceneObjectPtrBase::UnsafeCreate(found.GetHandle());
-                    return true;
-                }
-            }
-
-            // finder 中找不到，返回 false 走默认的全局资产查找
-            return false;
-        }
-
-        SceneObjectSerializer* s;
-    };
-
-    void Component::Serialize(SceneObjectSerializer* s)
-    {
-        if (s->IsWrite)
-        {
-            auto json = ser::JsonSerializer::Serialize(this, {});
-            s->Object->AssignParse(json);
-        }
-        else // read
-        {
-            ComponentSerializeHook hook{s};
-            ser::JsonSerializer::Deserialize(s->Object->ToString(false), GetType(), self(), &hook);
-        }
+        ser::ReadWriteArchiveValue(s, *this);
     }
 
     void Component::GetDependenciesAsset(array_list<guid_t>& deps) const

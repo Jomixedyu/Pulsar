@@ -2,10 +2,13 @@
     "ChannelCount": 3,
     "CompressedFormat": "NormalMap_Compressed",
     "IsCompressedNativeData": true,
-    "IsSRGB": false,
     "Size": {
         "x": 2048,
         "y": 2048
+    },
+    "m_originMemory": {
+        "Id": "0870a734c6c77b499c879ce01cdff774",
+        "Offset": 0,
+        "Size": 7690374
     }
-, "m_originMemory": { "Offset": 0, "Size": 7690374 }
 }

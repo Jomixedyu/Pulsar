@@ -15,7 +15,7 @@ namespace pulsar
         CORELIB_CLASS_ATTR(new AbstractComponentAttribute);
         DECL_OBJECTPTR_SELF
     public:
-        void Serialize(SceneObjectSerializer* s) override;
+        void Serialize(ser::Archive& s) override;
         
         ObjectPtr<TransformComponent> FindByName(string_view name) const;
         ObjectPtr<TransformComponent> FindByPath(string_view path) const;

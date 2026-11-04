@@ -15,7 +15,7 @@ namespace pulsar
         CORELIB_CLASS_ATTR(new CreateAssetAttribute);
     public:
         CurveLinearColorAtlas();
-        void Serialize(AssetSerializer* s) override;
+        void Serialize(ser::Archive& s) override;
         void Generate();
         bool EnsureGPUResource() override;
         void DestroyGPUResource() override;

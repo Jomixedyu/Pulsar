@@ -5,6 +5,11 @@
 #include <string>
 #include <vector>
 
+namespace jxcorlib::ser
+{
+    class Archive;
+}
+
 namespace pulsar
 {
     class ShaderPropertySheet
@@ -28,6 +33,11 @@ namespace pulsar
         void SetTexture(const std::string& name, const RCPtr<Texture>& value)
         {
             m_properties[name].SetValue(value);
+        }
+
+        void SetProperty(const std::string& name, const ShaderPropertyValue& value)
+        {
+            m_properties[name] = value;
         }
 
         bool GetInt(const std::string& name, int& outValue) const
@@ -97,4 +107,6 @@ namespace pulsar
     private:
         std::map<std::string, ShaderPropertyValue> m_properties;
     };
+
+    void ReadWriteArchiveValue(jxcorlib::ser::Archive s, ShaderPropertySheet& v);
 }

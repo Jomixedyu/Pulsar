@@ -24,7 +24,7 @@ namespace pulsar
         Scene();
         virtual ~Scene() override = default;
 
-        void Serialize(AssetSerializer* s) override;
+        void Serialize(ser::Archive& s) override;
 
         // Scene 特有：直射光/SkyLight 注册
         void OnAddNode(ObjectPtr<Node> node) override;

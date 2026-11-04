@@ -34,7 +34,7 @@ namespace pulsar
         // 按名字查找骨骼索引，找不到返回 -1
         int32_t FindBoneIndex(const string& name) const;
 
-        void Serialize(AssetSerializer* s) override;
+        void Serialize(ser::Archive& s) override;
         // Skeleton 不引用其他资产，无需 override OnCollectAssetDependencies
 
     private:

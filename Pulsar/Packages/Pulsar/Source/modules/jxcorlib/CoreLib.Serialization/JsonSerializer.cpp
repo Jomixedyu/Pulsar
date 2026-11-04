@@ -312,15 +312,12 @@ namespace jxcorlib::ser::util
 {
     string GetSerializableTypeName(Type* type)
     {
-        return type->GetName() + "," + type->GetAssembly()->GetName();
+        return type->GetAssemblyQualifiedName();
     }
 
     Type* GetSerializableType(string_view name)
     {
-        auto split = StringUtil::Split(name, ',');
-        Assembly* assmbly = AssemblyManager::FindAssemblyByName(split[1]);
-        Type* type = assmbly->FindType(split[0]);
-        return type;
+        return AssemblyManager::FindTypeByAssemblyQualifiedName(name);
     }
 
 }

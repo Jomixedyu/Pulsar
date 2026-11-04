@@ -17,7 +17,7 @@ namespace pulsar
         base::OnRemoveNode(node);
     }
 
-    void Scene::Serialize(AssetSerializer* s)
+    void Scene::Serialize(ser::Archive& s)
     {
         base::Serialize(s);
     }

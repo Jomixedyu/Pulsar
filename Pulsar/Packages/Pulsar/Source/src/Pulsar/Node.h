@@ -7,6 +7,7 @@
 
 #include <Pulsar/ObjectBase.h>
 #include <Pulsar/SceneObject.h>
+#include <Pulsar/ObjectSerialization.h>
 #include <Pulsar/AssetObject.h>
 #include <Pulsar/Components/Component.h>
 #include <Pulsar/Components/TransformComponent.h>
@@ -34,12 +35,12 @@ namespace pulsar
 
         friend class NodeCollection;
     public:
-        void BeginSerialize(SceneObjectSerializer* s);
-        void EndSerialize(SceneObjectSerializer* s);
+        void BeginSerialize(ser::Archive& s);
+        void EndSerialize(ser::Archive& s);
 
         // 深拷贝实例化（供 CombineFrom 使用）
-        void BeginInstantiate(const ObjectPtr<Node>& src, ISceneObjectFinder* finder);
-        void EndInstantiate(const ObjectPtr<Node>& src, ISceneObjectFinder* finder);
+        void BeginInstantiate(const ObjectPtr<Node>& src, SceneObjectTable* objectTable);
+        void EndInstantiate(const ObjectPtr<Node>& src, SceneObjectTable* objectTable);
         bool GetIsActive() const;
         bool GetIsActiveSelf() const
         {

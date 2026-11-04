@@ -39,7 +39,7 @@ namespace pulsar
         Texture2D();
         ~Texture2D() override;
     public:
-        void Serialize(AssetSerializer* s) override;
+        void Serialize(ser::Archive& s) override;
         virtual int32_t GetWidth() const override { return m_textureSize.x; }
         virtual int32_t GetHeight() const override { return m_textureSize.y; }
 

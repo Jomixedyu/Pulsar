@@ -1,24 +1,8 @@
 #include "Assets/Skeleton.h"
-#include "AssetSerializerUtil.h"
 #include "EngineMath.h"
 
 namespace pulsar
 {
-    // -----------------------------------------------------------------------
-    // Serialization helpers
-    // -----------------------------------------------------------------------
-    static std::iostream& SerializeBoneInfo(std::iostream& stream, bool isWrite, BoneInfo& data)
-    {
-        sser::ReadWriteStream(stream, isWrite, data.Name);
-        sser::ReadWriteStream(stream, isWrite, data.Path);
-        sser::ReadWriteStream(stream, isWrite, data.ParentIndex);
-        // Matrix4f 展开为 4 列 Vector4f
-        ReadWriteStream(stream, isWrite, data.InverseBindMatrix.M[0]);
-        ReadWriteStream(stream, isWrite, data.InverseBindMatrix.M[1]);
-        ReadWriteStream(stream, isWrite, data.InverseBindMatrix.M[2]);
-        ReadWriteStream(stream, isWrite, data.InverseBindMatrix.M[3]);
-        return stream;
-    }
 
     // -----------------------------------------------------------------------
     // Skeleton
@@ -42,26 +26,23 @@ namespace pulsar
         return -1;
     }
 
-    void Skeleton::Serialize(AssetSerializer* s)
+    static void ReadWriteArchiveValue(ser::Archive s, BoneInfo& v)
+    {
+        ser::ArchiveField(s, "Name", v.Name);
+        ser::ArchiveField(s, "Path", v.Path);
+        ser::ArchiveField(s, "ParentIndex", v.ParentIndex);
+        ser::ArchiveField(s, "LocalTranslation", v.LocalTranslation);
+        ser::ArchiveField(s, "LocalRotation", v.LocalRotation);
+        ser::ArchiveField(s, "LocalScale", v.LocalScale);
+        ser::ArchiveField(s, "BindModelMatrix", v.BindModelMatrix);
+        ser::ArchiveField(s, "InverseBindMatrix", v.InverseBindMatrix);
+    }
+
+    void Skeleton::Serialize(ser::Archive& s)
     {
         base::Serialize(s);
-        auto& stream  = s->GetStream();
-        bool  isWrite = s->IsWrite;
-
-        if (!isWrite)
-        {
-            m_bones.clear();
-            m_rootBoneIndex = 0;
-        }
-
-        sser::ReadWriteStream(stream, isWrite, m_rootBoneIndex);
-
-        uint32_t boneCount = static_cast<uint32_t>(m_bones.size());
-        sser::ReadWriteStream(stream, isWrite, boneCount);
-        if (!isWrite) m_bones.resize(boneCount);
-
-        for (auto& bone : m_bones)
-            SerializeBoneInfo(stream, isWrite, bone);
+        ser::ArchiveField(s, "RootBoneIndex", m_rootBoneIndex);
+        ser::ArchiveField(s, "Bones", m_bones);
     }
 
 } // namespace pulsar

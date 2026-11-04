@@ -14,6 +14,10 @@
     },
     "MaterialNames": [
         "lambert1"
-    ]
-, "Sections": { "Offset": 0, "Size": 381 }
+    ],
+    "Sections": {
+        "Id": "2a42e6b0a5cda347a8280c3b950084c4",
+        "Offset": 0,
+        "Size": 381
+    }
 }

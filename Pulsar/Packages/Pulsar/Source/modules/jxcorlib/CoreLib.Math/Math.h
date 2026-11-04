@@ -78,6 +78,23 @@ namespace jxcorlib::math
         virtual string ToString() const override { return to_string(unboxing_type(x, y)); }
     };
 
+    class BoxingVector2i : public jxcorlib::BoxingObject
+    {
+        CORELIB_DEF_TYPE(AssemblyObject_JxMath, jxcorlib::math::BoxingVector2i, jxcorlib::BoxingObject);
+    public:
+
+        CORELIB_REFL_DECL_FIELD(x);
+        int32_t x;
+        CORELIB_REFL_DECL_FIELD(y);
+        int32_t y;
+
+        using unboxing_type = Vector2i;
+        Vector2i get_unboxing_value() { return Vector2i(x, y); }
+
+        BoxingVector2i() : x(0), y(0) {}
+        BoxingVector2i(Vector2i value) : x(value.x), y(value.y) {}
+    };
+
     class BoxingVector3f : public jxcorlib::BoxingObject
     {
         CORELIB_DEF_TYPE(AssemblyObject_JxMath, jxcorlib::math::BoxingVector3f, jxcorlib::BoxingObject);
@@ -206,8 +223,40 @@ namespace jxcorlib::math
 
 
 CORELIB_DECL_BOXING(jxcorlib::math::Color4f, jxcorlib::math::BoxingColor4f)
+CORELIB_DECL_BOXING(jxcorlib::math::Vector2i, jxcorlib::math::BoxingVector2i)
 CORELIB_DECL_BOXING(jxcorlib::math::Vector2f, jxcorlib::math::BoxingVector2f)
 CORELIB_DECL_BOXING(jxcorlib::math::Vector3f, jxcorlib::math::BoxingVector3f)
 CORELIB_DECL_BOXING(jxcorlib::math::Vector4f, jxcorlib::math::BoxingVector4f)
 CORELIB_DECL_BOXING(jxcorlib::math::Quat4f, jxcorlib::math::BoxingQuat4f)
 CORELIB_DECL_BOXING(jxcorlib::math::Matrix4f, jxcorlib::math::BoxingMatrix4f)
+namespace jxcorlib::math
+{
+    // defined after the CORELIB_DECL_BOXING(Vector3f, ...) above: the reflected
+    // Vector3f members need that mapping at the point of definition
+    class BoxingBoxSphereBounds3f : public jxcorlib::BoxingObject
+    {
+        CORELIB_DEF_TYPE(AssemblyObject_JxMath, jxcorlib::math::BoxingBoxSphereBounds3f, jxcorlib::BoxingObject);
+    public:
+
+        CORELIB_REFL_DECL_FIELD(Origin);
+        Vector3f Origin;
+        CORELIB_REFL_DECL_FIELD(Extent);
+        Vector3f Extent;
+        CORELIB_REFL_DECL_FIELD(Sphere);
+        float Sphere;
+
+        using unboxing_type = BoxSphereBounds3f;
+        BoxSphereBounds3f get_unboxing_value()
+        {
+            BoxSphereBounds3f bounds;
+            bounds.Origin = Origin;
+            bounds.Extent = Extent;
+            bounds.Radius = Sphere;
+            return bounds;
+        }
+
+        BoxingBoxSphereBounds3f() : Sphere(0) {}
+        BoxingBoxSphereBounds3f(const BoxSphereBounds3f& value) : Origin(value.Origin), Extent(value.Extent), Sphere(value.Radius) {}
+    };
+}
+CORELIB_DECL_BOXING(jxcorlib::math::BoxSphereBounds3f, jxcorlib::math::BoxingBoxSphereBounds3f)

@@ -11,7 +11,7 @@ namespace pulsar
 
     public:
         CurveLinearColor();
-        void Serialize(AssetSerializer* s) override;
+        void Serialize(ser::Archive& s) override;
 
         size_t GetCurveCount() const override
         {

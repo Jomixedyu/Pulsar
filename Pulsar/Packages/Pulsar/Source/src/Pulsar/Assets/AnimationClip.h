@@ -75,7 +75,7 @@ namespace pulsar
 
         SPtr<TransformAnimationTrack> FindTransformTrack(const string& targetName) const;
 
-        void Serialize(AssetSerializer* s) override;
+        void Serialize(ser::Archive& s) override;
 
     private:
         float m_duration = 0.f;

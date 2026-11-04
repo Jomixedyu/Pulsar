@@ -1,5 +1,7 @@
 #include "ShaderHotReloadWatcher.h"
 
+#include <cassert>
+
 #include <PulsarEd/AssetDatabase.h>
 #include <Pulsar/Assets/Shader.h>
 #include <Pulsar/AssetObject.h>
@@ -7,6 +9,8 @@
 #include <Pulsar/Logger.h>
 #include <CoreLib/File.h>
 #include <CoreLib.Serialization/JsonSerializer.h>
+#include <CoreLib.Serialization/JsonFormat.h>
+#include <PulsarEd/EditorBlobManager.h>
 #include <algorithm>
 #include <cctype>
 
@@ -38,7 +42,7 @@ namespace pulsared
     {
         auto ext = path.extension().string();
         std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-        return ext == ".pa";
+        return ext == ".passet";
     }
 
     static SPtr<AssetMetaData> ParseMetaFromPmeta(const std::filesystem::path& pmetaPath)
@@ -211,17 +215,14 @@ namespace pulsared
             return;
         }
 
-        auto pbaPath = paPath;
-        pbaPath.replace_extension(".pba");
-
         try
         {
             auto fileJson = FileUtil::ReadAllText(paPath);
-            auto objser = ser::CreateVarient("json");
-            objser->AssignParse(fileJson);
-
-            auto serializer = pulsar::AssetSerializer{objser, pbaPath, false, true};
-            shader->Serialize(&serializer);
+            auto root = ser::json::Parse(fileJson);
+            EditorBlobManager::AssetScope blobScope(meta->Guid);
+            const auto& readRoot = *root;
+            auto serializer = pulsar::CreateObjectArchive(readRoot);
+            shader->Serialize(serializer);
             shader->EnsureGPUResource(); // re-sync the render proxy (created on demand if unused)
 
             pulsar::Logger::Log("Shader asset data reloaded: " + paPath.string());

@@ -27,17 +27,19 @@ namespace jxcorlib
             ifs.close();
             return ss.str();
         }
-        void WriteAllText(const std::filesystem::path& path, std::string_view content)
+        bool WriteAllText(const std::filesystem::path& path, std::string_view content)
         {
             auto folder = path.parent_path();
-            if (!exists(folder))
-            {
-                std::filesystem::create_directories(folder);
-            }
+            std::error_code ec;
+            if (!folder.empty() && !exists(folder, ec))
+                std::filesystem::create_directories(folder, ec);
+            if (ec) return false;
 
-            ofstream outfile(path, ios::ate | ios::out | ios::binary);
-            outfile << content;
+            ofstream outfile(path, ios::trunc | ios::out | ios::binary);
+            if (!outfile.is_open()) return false;
+            outfile.write(content.data(), static_cast<std::streamsize>(content.size()));
             outfile.close();
+            return !outfile.fail();
         }
         std::vector<uint8_t> ReadAllBytes(const std::filesystem::path& path)
         {

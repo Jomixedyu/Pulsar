@@ -26,7 +26,7 @@ namespace pulsar
         ~RenderTexture() override;
         void OnDestroy() override;
 
-        void Serialize(AssetSerializer* s) override;
+        void Serialize(ser::Archive& s) override;
 
         // Texture
         int32_t GetWidth() const override { return m_width; }

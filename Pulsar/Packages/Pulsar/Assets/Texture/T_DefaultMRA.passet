@@ -2,10 +2,13 @@
     "ChannelCount": 3,
     "CompressedFormat": "MaskRGBA_Compressed",
     "IsCompressedNativeData": true,
-    "IsSRGB": false,
     "Size": {
         "x": 16,
         "y": 16
+    },
+    "m_originMemory": {
+        "Id": "359dcce08600444892b2db133fa901a8",
+        "Offset": 0,
+        "Size": 103
     }
-, "m_originMemory": { "Offset": 0, "Size": 103 }
 }
