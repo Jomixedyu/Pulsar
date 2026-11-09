@@ -19,13 +19,13 @@ namespace pulsar
         void PostEditChange(FieldInfo* info) override;
 
     public:
-        void SetTexture(const RCPtr<RenderTextureCube>& tex);
-        RCPtr<RenderTextureCube> GetTexture() const { return m_textureCube; }
+        void SetTexture(const ObjectPtr<RenderTextureCube>& tex);
+        ObjectPtr<RenderTextureCube> GetTexture() const { return m_textureCube; }
 
     protected:
         RenderCapturePassInfo m_cube[6]{};
 
         CORELIB_REFL_DECL_FIELD(m_textureCube)
-        RCPtr<RenderTextureCube> m_textureCube;
+        ObjectPtr<RenderTextureCube> m_textureCube;
     };
 }

@@ -22,13 +22,11 @@ namespace pulsar
         }
     }
 
-    void ColorGradingSettings::CollectAssetDependencies(array_list<guid_t>& deps)
+    void ColorGradingSettings::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
         if (m_lutTexture)
         {
-            auto guid = m_lutTexture.GetGuid();
-            if (!guid.is_empty())
-                deps.push_back(guid);
+            references.push_back(m_lutTexture.GetHandle());
         }
     }
 

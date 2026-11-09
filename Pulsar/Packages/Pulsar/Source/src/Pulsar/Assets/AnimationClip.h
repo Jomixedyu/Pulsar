@@ -56,14 +56,14 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // AnimationClip asset
     // -----------------------------------------------------------------------
-    class AnimationClip : public AssetObject
+    class AnimationClip : public ObjectBase
     {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::AnimationClip, AssetObject);
+        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::AnimationClip, ObjectBase);
         CORELIB_CLASS_ATTR(new AssetIconAttribute("PulsarEd/Icons/animationclip.png"))
     public:
         using ThisClass = AnimationClip;
 
-        static RCPtr<AnimationClip> StaticCreate(
+        static ObjectPtr<AnimationClip> StaticCreate(
             string_view name,
             float duration,
             float fps,

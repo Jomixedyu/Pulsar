@@ -284,9 +284,9 @@ namespace pulsared
                                 {
                                     if (auto* collection = sceneObj->GetOwnerNodeCollection())
                                     {
-                                        if (auto* asset = ptr_cast<AssetObject>(collection))
+                                        if (auto* asset = ptr_cast<ObjectBase>(collection))
                                         {
-                                            auto rc = RCPtr<AssetObject>::UnsafeCreate(asset->GetObjectHandle());
+                                            auto rc = ObjectPtr<ObjectBase>::UnsafeCreate(asset->GetObjectHandle());
                                             AssetDatabase::MarkDirty(rc);
                                         }
                                     }

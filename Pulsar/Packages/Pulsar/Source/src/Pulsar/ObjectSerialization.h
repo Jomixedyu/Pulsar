@@ -10,11 +10,11 @@ namespace jxcorlib::ser
 namespace pulsar
 {
     class SceneObject;
-    class RCPtrBase;
+    class ObjectPtrBase;
 
     using SceneObjectTable = hash_map<guid_t, ObjectPtr<SceneObject>>;
 
-    RCPtrBase ResolveAssetReference(guid_t guid);
+    ObjectPtrBase ResolveAssetReference(guid_t guid);
 
     ser::Archive CreateObjectArchive(ser::ArchiveValue& root);
     ser::Archive CreateObjectArchive(const ser::ArchiveValue& root);

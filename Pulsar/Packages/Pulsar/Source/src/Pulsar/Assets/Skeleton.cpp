@@ -7,7 +7,7 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // Skeleton
     // -----------------------------------------------------------------------
-    RCPtr<Skeleton> Skeleton::StaticCreate(string_view name, array_list<BoneInfo>&& bones, int32_t rootBoneIndex)
+    ObjectPtr<Skeleton> Skeleton::StaticCreate(string_view name, array_list<BoneInfo>&& bones, int32_t rootBoneIndex)
     {
         auto self = NewAssetObject<Skeleton>();
         self->SetIndexName(name);

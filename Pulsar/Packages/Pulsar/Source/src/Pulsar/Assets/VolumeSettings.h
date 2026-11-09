@@ -5,6 +5,7 @@
 
 namespace pulsar
 {
+    struct ObjectHandle;
     class VolumeRenderSnapshot
     {
     public:
@@ -28,7 +29,7 @@ namespace pulsar
         virtual void Blend(float weight, VolumeSettings* accumulator) = 0;
 
         // Collect asset GUIDs referenced by this settings object.
-        virtual void CollectAssetDependencies(array_list<guid_t>& deps) {}
+        virtual void CollectObjectReferences(array_list<ObjectHandle>&) const {}
 
         // Build a render-thread-safe snapshot. This must be called on the game thread.
         virtual SPtr<VolumeRenderSnapshot> BuildRenderSnapshot() const = 0;

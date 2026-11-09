@@ -24,7 +24,7 @@ namespace pulsared
     class AssetEditorManager
     {
     public:
-        static void OpenAssetEditor(RCPtr<AssetObject> asset);
+        static void OpenAssetEditor(ObjectPtr<ObjectBase> asset);
 
         struct Value
         {

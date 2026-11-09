@@ -177,14 +177,14 @@ namespace pulsar
         }
     }
 
-    void CurveLinearColorAtlas::OnCollectAssetDependencies(array_list<guid_t>& deps)
+    void CurveLinearColorAtlas::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
-        base::OnCollectAssetDependencies(deps);
+        base::CollectObjectReferences(references);
         if (m_colorCurveAssets)
         {
             for (auto& curve : *m_colorCurveAssets)
             {
-                deps.push_back(curve.GetGuid());
+                if (curve) references.push_back(curve.GetHandle());
             }
         }
     }

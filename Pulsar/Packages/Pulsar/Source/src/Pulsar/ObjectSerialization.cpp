@@ -66,7 +66,7 @@ namespace pulsar
         }
     }
 
-    RCPtrBase ResolveAssetReference(guid_t guid)
+    ObjectPtrBase ResolveAssetReference(guid_t guid)
     {
         return RuntimeAssetManager::GetLoadedAssetByGuid(guid);
     }

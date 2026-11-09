@@ -203,7 +203,7 @@ namespace pulsar
     {
         return GetCameraManager().GetMainCamera();
     }
-    void World::SetFocusScene(RCPtr<NodeCollection> scene)
+    void World::SetFocusScene(ObjectPtr<NodeCollection> scene)
     {
         m_focusScene = scene;
         SyncRenderDebugName();
@@ -222,7 +222,7 @@ namespace pulsar
             });
     }
 
-    void World::ChangeScene(RCPtr<NodeCollection> scene, bool clearResidentScene)
+    void World::ChangeScene(ObjectPtr<NodeCollection> scene, bool clearResidentScene)
     {
         if (clearResidentScene)
         {
@@ -236,7 +236,7 @@ namespace pulsar
         LoadScene(scene);
     }
 
-    void World::LoadScene(RCPtr<NodeCollection> scene)
+    void World::LoadScene(ObjectPtr<NodeCollection> scene)
     {
         assert(scene && "LoadScene with an empty scene handle");
         m_scenes.push_back(scene);
@@ -245,7 +245,7 @@ namespace pulsar
         SyncRenderDebugName();
     }
 
-    void World::UnloadScene(RCPtr<NodeCollection> scene)
+    void World::UnloadScene(ObjectPtr<NodeCollection> scene)
     {
         const auto it = std::ranges::find(m_scenes, scene);
         if (it == m_scenes.end())
@@ -288,10 +288,10 @@ namespace pulsar
         }
     }
 
-    void World::OnLoadingResidentScene(RCPtr<NodeCollection> scene)
+    void World::OnLoadingResidentScene(ObjectPtr<NodeCollection> scene)
     {
     }
-    void World::OnUnloadingResidentScene(RCPtr<NodeCollection> scene)
+    void World::OnUnloadingResidentScene(ObjectPtr<NodeCollection> scene)
     {
     }
     void World::AddRenderObject(const rendering::RenderObjectProxy_sp& ro)
@@ -478,11 +478,11 @@ namespace pulsar
         m_worldEnded = true;
     }
 
-    void World::OnSceneLoading(RCPtr<NodeCollection> scene)
+    void World::OnSceneLoading(ObjectPtr<NodeCollection> scene)
     {
     }
 
-    void World::OnSceneUnloading(RCPtr<NodeCollection> scene)
+    void World::OnSceneUnloading(ObjectPtr<NodeCollection> scene)
     {
     }
 

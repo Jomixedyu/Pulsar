@@ -34,7 +34,7 @@ namespace pulsar
         Context.LinePoints.push_back(b);
     }
 
-    void GizmoPainter::DrawTexture(const Vector3f& worldPos, float size, const RCPtr<Texture2D>& texture, const Color4f& tint)
+    void GizmoPainter::DrawTexture(const Vector3f& worldPos, float size, const ObjectPtr<Texture2D>& texture, const Color4f& tint)
     {
         GizmoIconRequest req{};
         req.WorldPos = worldPos;

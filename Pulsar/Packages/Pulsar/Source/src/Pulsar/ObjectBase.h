@@ -171,6 +171,7 @@ namespace pulsar
         // Symmetric serialization: the default walks reflection-declared fields;
         // override for binary blobs, references, or version migration.
         virtual void Serialize(ser::Archive& s);
+        virtual void CollectObjectReferences(array_list<ObjectHandle>& references) const;
     public:
         index_string GetIndexName() const noexcept { return m_name; }
         void         SetIndexName(index_string name) noexcept;

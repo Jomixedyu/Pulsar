@@ -143,8 +143,8 @@ namespace pulsared
     // -----------------------------------------------------------------------
     // Mesh / Skeleton 处理函数
     // -----------------------------------------------------------------------
-    RCPtr<StaticMesh> ProcessMesh(FbxNode* fbxNode, bool inverseCoordsystem, bool recomputeTangents, bool useMikktspace);
+    ObjectPtr<StaticMesh> ProcessMesh(FbxNode* fbxNode, bool inverseCoordsystem, bool recomputeTangents, bool useMikktspace);
     bool HasSkinDeformer(FbxMesh* fbxMesh);
-    RCPtr<SkinnedMesh> ProcessSkinnedMesh(FbxNode* fbxNode, RCPtr<Skeleton> skeleton, bool inverseCoordsystem, bool recomputeTangents, bool useMikktspace);
-    RCPtr<Skeleton> ProcessSkeleton(FbxScene* fbxScene, const string& name, bool inverseCoordSystem);
+    ObjectPtr<SkinnedMesh> ProcessSkinnedMesh(FbxNode* fbxNode, ObjectPtr<Skeleton> skeleton, bool inverseCoordsystem, bool recomputeTangents, bool useMikktspace);
+    ObjectPtr<Skeleton> ProcessSkeleton(FbxScene* fbxScene, const string& name, bool inverseCoordSystem);
 }

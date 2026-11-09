@@ -16,7 +16,7 @@ namespace pulsar
 {
     using namespace std;
 
-    RCPtr<Shader> Shader::StaticCreate(string_view name)
+    ObjectPtr<Shader> Shader::StaticCreate(string_view name)
     {
         auto self = NewAssetObject<Shader>();
         self->SetName(name);

@@ -498,12 +498,5 @@ namespace pulsar
         }
         return nullptr;
     }
-    void Node::GetDependenciesAsset(array_list<guid_t>& deps) const
-    {
-        for (auto& comp : *m_components)
-        {
-            comp->GetDependenciesAsset(deps);
-        }
-    }
 
 } // namespace pulsar

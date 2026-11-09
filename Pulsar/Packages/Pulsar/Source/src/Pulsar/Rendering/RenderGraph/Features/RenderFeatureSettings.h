@@ -8,6 +8,7 @@
 
 namespace pulsar
 {
+    struct ObjectHandle;
     using RenderFeatureFactory = std::function<std::unique_ptr<RenderFeature>()>;
 
     class RenderFeatureSettings : public Object
@@ -16,6 +17,6 @@ namespace pulsar
 
     public:
         virtual RenderFeatureFactory BuildRenderFeatureFactory() const { return {}; }
-        virtual void CollectAssetDependencies(array_list<guid_t>& dependencies) {}
+        virtual void CollectObjectReferences(array_list<ObjectHandle>&) const {}
     };
 }

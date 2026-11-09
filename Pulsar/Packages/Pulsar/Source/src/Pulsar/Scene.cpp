@@ -27,7 +27,7 @@ namespace pulsar
     {
     }
 
-    RCPtr<Scene> Scene::StaticCreate(string_view name)
+    ObjectPtr<Scene> Scene::StaticCreate(string_view name)
     {
         auto self = NewAssetObject<Scene>();
         self->SetIndexName(name);

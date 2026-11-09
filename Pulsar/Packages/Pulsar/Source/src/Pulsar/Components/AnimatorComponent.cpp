@@ -60,7 +60,7 @@ namespace pulsar
         m_boneMatrices.clear();
     }
 
-    void AnimatorComponent::SetController(RCPtr<AnimatorController> ctrl)
+    void AnimatorComponent::SetController(ObjectPtr<AnimatorController> ctrl)
     {
         m_controller = std::move(ctrl);
         // 编辑器中只重置参数，不自动播放
@@ -440,10 +440,10 @@ namespace pulsar
         m_boneMatrices.clear();
     }
 
-    void AnimatorComponent::GetDependenciesAsset(array_list<guid_t>& deps) const
+    void AnimatorComponent::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
-        base::GetDependenciesAsset(deps);
-        if (m_controller) deps.push_back(m_controller.GetGuid());
+        base::CollectObjectReferences(references);
+        if (m_controller) references.push_back(m_controller.GetHandle());
     }
 
     // -----------------------------------------------------------------------

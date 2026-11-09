@@ -18,10 +18,10 @@ namespace pulsar
         SPtr<rendering::SceneProxy> CreateSceneProxy() override;
 
         CORELIB_REFL_DECL_FIELD(m_material);
-        RCPtr<Material> m_material;
+        ObjectPtr<Material> m_material;
 
         CORELIB_REFL_DECL_FIELD(m_spriteAtlas);
-        RCPtr<SpriteAtlas> m_spriteAtlas;
+        ObjectPtr<SpriteAtlas> m_spriteAtlas;
 
         CORELIB_REFL_DECL_FIELD(m_spriteName);
         string m_spriteName;

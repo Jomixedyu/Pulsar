@@ -23,7 +23,7 @@ namespace pulsared
         void OnOpen() override;
         void OnDrawAssetEditor(float dt) override;
     private:
-        RCPtr<pulsar::Skeleton> m_skeleton;
+        ObjectPtr<pulsar::Skeleton> m_skeleton;
     };
 
     inline SPtr<EditorWindow> SkeletonEditor::OnCreateEditorWindow()

@@ -31,7 +31,7 @@ namespace pulsar
 
         }
     }
-    void TextureCubeCaptureComponent::SetTexture(const RCPtr<RenderTextureCube>& tex)
+    void TextureCubeCaptureComponent::SetTexture(const ObjectPtr<RenderTextureCube>& tex)
     {
         m_textureCube = tex;
     }

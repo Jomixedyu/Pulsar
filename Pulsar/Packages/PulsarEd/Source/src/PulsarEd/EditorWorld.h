@@ -24,10 +24,10 @@ namespace pulsared
         virtual void OnWorldBegin() override;
         virtual void OnWorldEnd() override;
     protected:
-        virtual void OnLoadingResidentScene(RCPtr<NodeCollection> scene) override;
-        virtual void OnUnloadingResidentScene(RCPtr<NodeCollection> scene) override;
-        virtual void OnSceneLoading(RCPtr<NodeCollection> scene) override;
-        virtual void OnSceneUnloading(RCPtr<NodeCollection> scene) override;
+        virtual void OnLoadingResidentScene(ObjectPtr<NodeCollection> scene) override;
+        virtual void OnUnloadingResidentScene(ObjectPtr<NodeCollection> scene) override;
+        virtual void OnSceneLoading(ObjectPtr<NodeCollection> scene) override;
+        virtual void OnSceneUnloading(ObjectPtr<NodeCollection> scene) override;
         virtual const char* GetWorldTypeName() const { return StaticWorldTypeName(); }
         static const char* StaticWorldTypeName() { return "EditorWorld"; }
     public:

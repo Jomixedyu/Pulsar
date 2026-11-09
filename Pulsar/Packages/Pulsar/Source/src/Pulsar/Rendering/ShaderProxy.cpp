@@ -269,7 +269,7 @@ namespace pulsar
         return s_instance;
     }
 
-    void BuiltinShaderPrograms::Initialize_AnyThread(RCPtr<Shader> pendingShader, RCPtr<Shader> errorShader)
+    void BuiltinShaderPrograms::Initialize_AnyThread(ObjectPtr<Shader> pendingShader, ObjectPtr<Shader> errorShader)
     {
         // Builtin shaders must exist and have a config; a null here means the
         // asset system is broken. The proxies hold cloned config snapshots and

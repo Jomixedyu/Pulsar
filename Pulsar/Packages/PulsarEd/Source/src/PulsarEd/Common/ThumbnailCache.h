@@ -19,7 +19,7 @@ namespace pulsared
 
         // 0 = no thumbnail ready (caller may queue GenerateThumbnail).
         uint64_t GetThumbnail(const jxcorlib::guid_t& assetGuid);
-        void GenerateThumbnail(const jxcorlib::guid_t& assetGuid, pulsar::AssetObject* asset);
+        void GenerateThumbnail(const jxcorlib::guid_t& assetGuid, pulsar::ObjectBase* asset);
         bool IsFailed(const jxcorlib::guid_t& assetGuid) const;
         void ClearCache();
 

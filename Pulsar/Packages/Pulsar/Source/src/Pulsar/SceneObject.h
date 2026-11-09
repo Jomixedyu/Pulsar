@@ -15,7 +15,6 @@ namespace pulsar
 
         guid_t GetSceneObjectGuid() const { return m_sceneObjectGuid; }
 
-        virtual void GetDependenciesAsset(array_list<guid_t>& deps) const {}
 
 
         virtual NodeCollection* GetOwnerNodeCollection() const = 0;

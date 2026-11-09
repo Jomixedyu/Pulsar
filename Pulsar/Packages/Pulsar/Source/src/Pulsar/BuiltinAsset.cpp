@@ -11,11 +11,11 @@ namespace pulsar
 
     static auto& Map()
     {
-        static std::unordered_map<const char*, RCPtr<AssetObject>> map;
+        static std::unordered_map<const char*, ObjectPtr<ObjectBase>> map;
         return map;
     }
 
-    static RCPtr<AssetObject> GetOrCreate(const char* name)
+    static ObjectPtr<ObjectBase> GetOrCreate(const char* name)
     {
         auto it = Map().find(name);
         if (it == Map().end())
@@ -27,7 +27,7 @@ namespace pulsar
         return it->second;
     }
 
-    RCPtr<Texture2D> BuiltinAsset::GetTextureBlack()
+    ObjectPtr<Texture2D> BuiltinAsset::GetTextureBlack()
     {
         return cast<Texture2D>(GetOrCreate(Texture_Black));
     }

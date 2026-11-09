@@ -41,7 +41,7 @@ namespace pulsared
         SetTool(nullptr);
     }
 
-    void EditorWorld::OnLoadingResidentScene(RCPtr<NodeCollection> scene)
+    void EditorWorld::OnLoadingResidentScene(ObjectPtr<NodeCollection> scene)
     {
         base::OnLoadingResidentScene(scene);
 
@@ -63,19 +63,19 @@ namespace pulsared
         camCtrlNode->AddComponent<StdEditCameraControllerComponent>();
     }
 
-    void EditorWorld::OnUnloadingResidentScene(RCPtr<NodeCollection> scene)
+    void EditorWorld::OnUnloadingResidentScene(ObjectPtr<NodeCollection> scene)
     {
         base::OnUnloadingResidentScene(scene);
         DestroyObject(m_cam->GetRenderTexture());
         m_cam->SetRenderTexture(nullptr);
     }
 
-    void EditorWorld::OnSceneLoading(RCPtr<NodeCollection> scene)
+    void EditorWorld::OnSceneLoading(ObjectPtr<NodeCollection> scene)
     {
         base::OnSceneLoading(scene);
     }
 
-    void EditorWorld::OnSceneUnloading(RCPtr<NodeCollection> scene)
+    void EditorWorld::OnSceneUnloading(ObjectPtr<NodeCollection> scene)
     {
         base::OnSceneUnloading(scene);
     }

@@ -32,7 +32,7 @@ namespace pulsared
         return 0;
     }
 
-    void ThumbnailCache::GenerateThumbnail(const jxcorlib::guid_t& assetGuid, pulsar::AssetObject* asset)
+    void ThumbnailCache::GenerateThumbnail(const jxcorlib::guid_t& assetGuid, pulsar::ObjectBase* asset)
     {
         if (!assetGuid || !asset)
             return;

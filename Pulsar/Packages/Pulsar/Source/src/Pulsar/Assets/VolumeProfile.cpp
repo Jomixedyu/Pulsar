@@ -21,11 +21,12 @@ namespace pulsar
         ser::ArchiveField(s, "Effects", m_effects);
     }
 
-    void VolumeProfile::OnCollectAssetDependencies(array_list<guid_t>& deps)
+    void VolumeProfile::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
+        base::CollectObjectReferences(references);
         for (auto& effect : *m_effects)
         {
-            effect->CollectAssetDependencies(deps);
+            effect->CollectObjectReferences(references);
         }
     }
 

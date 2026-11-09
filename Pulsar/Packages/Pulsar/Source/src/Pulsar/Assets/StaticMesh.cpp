@@ -138,7 +138,7 @@ namespace pulsar
         }
     }
 
-    RCPtr<StaticMesh> StaticMesh::StaticCreate(
+    ObjectPtr<StaticMesh> StaticMesh::StaticCreate(
         string_view name,
         array_list<StaticMeshSection>&& vertData,
         array_list<string>&& materialNames)

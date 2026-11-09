@@ -19,7 +19,7 @@ namespace pulsared
         // Registers a texture asset under a name and takes over its GPU
         // lifecycle: the GPU resource is created here and destroyed with the
         // pool. Main thread only.
-        void Register(const index_string& name, const pulsar::RCPtr<pulsar::Texture2D>& texture);
+        void Register(const index_string& name, const pulsar::ObjectPtr<pulsar::Texture2D>& texture);
 
         // Destroys the texture's GPU resource and drops the entry.
         void Unregister(const index_string& name);
@@ -33,6 +33,6 @@ namespace pulsared
         void ClearCache();
 
     private:
-        std::unordered_map<index_string, pulsar::RCPtr<pulsar::Texture2D>> m_textures;
+        std::unordered_map<index_string, pulsar::ObjectPtr<pulsar::Texture2D>> m_textures;
     };
 }

@@ -15,12 +15,12 @@ namespace pulsar
         m_canDrawGizmo = true;
     }
 
-    void VolumeComponent::GetDependenciesAsset(array_list<guid_t>& deps) const
+    void VolumeComponent::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
-        base::GetDependenciesAsset(deps);
+        base::CollectObjectReferences(references);
         if (m_profile)
         {
-            deps.push_back(m_profile.GetGuid());
+            references.push_back(m_profile.GetHandle());
         }
     }
 
@@ -119,7 +119,7 @@ namespace pulsar
         base::EndComponent();
     }
 
-    void VolumeComponent::SetProfile(const RCPtr<VolumeProfile>& profile)
+    void VolumeComponent::SetProfile(const ObjectPtr<VolumeProfile>& profile)
     {
         if (m_profile == profile)
             return;

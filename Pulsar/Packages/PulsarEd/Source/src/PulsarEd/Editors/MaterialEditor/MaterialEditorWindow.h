@@ -24,10 +24,10 @@ namespace pulsared
         virtual void OnClose() override;
         void OnRefreshMenuContexts() override;
 
-        void OnShaderChanged(const RCPtr<Shader>& newShader);
+        void OnShaderChanged(const ObjectPtr<Shader>& newShader);
     protected:
         ObjectPtr<StaticMeshRendererComponent> m_previewMeshRenderer;
-        RCPtr<Shader> m_shader;
+        ObjectPtr<Shader> m_shader;
     };
 
     inline SPtr<EditorWindow> MaterialEditor::OnCreateEditorWindow()

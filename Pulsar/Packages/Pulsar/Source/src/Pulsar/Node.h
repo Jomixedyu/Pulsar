@@ -57,7 +57,6 @@ namespace pulsar
         void OnTransformChanged();
         ObjectPtr<TransformComponent> GetTransform() const;
         BoxSphereBounds3f GetBounds();
-        void GetDependenciesAsset(array_list<jxcorlib::guid_t> &deps) const override;
     public:
         Node(const Node& r) = delete;
         Node(Node&& r) = delete;

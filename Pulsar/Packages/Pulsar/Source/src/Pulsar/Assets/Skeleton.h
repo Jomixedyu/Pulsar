@@ -18,14 +18,14 @@ namespace pulsar
     };
 
     // Skeleton 资产：独立存储骨骼层级，可被多个 SkinnedMesh / AnimationClip 共享
-    class Skeleton : public AssetObject
+    class Skeleton : public ObjectBase
     {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Skeleton, AssetObject);
+        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Skeleton, ObjectBase);
         CORELIB_CLASS_ATTR(new AssetIconAttribute("PulsarEd/Icons/skeleton.png"))
     public:
         using ThisClass = Skeleton;
 
-        static RCPtr<Skeleton> StaticCreate(string_view name, array_list<BoneInfo>&& bones, int32_t rootBoneIndex = 0);
+        static ObjectPtr<Skeleton> StaticCreate(string_view name, array_list<BoneInfo>&& bones, int32_t rootBoneIndex = 0);
 
         const array_list<BoneInfo>& GetBones()     const { return m_bones; }
         int32_t                     GetBoneCount() const { return (int32_t)m_bones.size(); }

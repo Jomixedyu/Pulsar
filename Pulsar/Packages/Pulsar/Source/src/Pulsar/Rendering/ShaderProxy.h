@@ -93,7 +93,7 @@ namespace pulsar
 
         // Any thread (startup): create the builtin shaders' proxies and keep
         // them alive for the session.
-        void Initialize_AnyThread(RCPtr<Shader> pendingShader, RCPtr<Shader> errorShader);
+        void Initialize_AnyThread(ObjectPtr<Shader> pendingShader, ObjectPtr<Shader> errorShader);
 
         // Render thread only: the shared Pending/Error program for (pass, features),
         // compiled synchronously on first request.

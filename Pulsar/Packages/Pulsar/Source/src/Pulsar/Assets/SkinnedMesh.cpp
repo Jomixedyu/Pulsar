@@ -187,9 +187,9 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // StaticCreate
     // -----------------------------------------------------------------------
-    RCPtr<SkinnedMesh> SkinnedMesh::StaticCreate(
+    ObjectPtr<SkinnedMesh> SkinnedMesh::StaticCreate(
         string_view                      name,
-        RCPtr<Skeleton>                  skeleton,
+        ObjectPtr<Skeleton>                  skeleton,
         array_list<SkinnedMeshSection>&& sections,
         array_list<string>&&             materialNames)
     {
@@ -201,11 +201,11 @@ namespace pulsar
         return self;
     }
 
-    void SkinnedMesh::OnCollectAssetDependencies(array_list<guid_t>& deps)
+    void SkinnedMesh::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
-        base::OnCollectAssetDependencies(deps);
+        base::CollectObjectReferences(references);
         if (m_skeleton)
-            deps.push_back(m_skeleton.GetGuid());
+            references.push_back(m_skeleton.GetHandle());
     }
 
     SkinnedMesh::~SkinnedMesh() = default;

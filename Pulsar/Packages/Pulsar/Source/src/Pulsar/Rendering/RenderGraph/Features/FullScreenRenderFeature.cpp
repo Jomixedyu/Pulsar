@@ -56,13 +56,11 @@ namespace pulsar
         };
     }
 
-    void FullScreenRenderFeatureSettings::CollectAssetDependencies(array_list<guid_t>& dependencies)
+    void FullScreenRenderFeatureSettings::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
         if (m_material)
         {
-            auto guid = m_material.GetGuid();
-            if (!guid.is_empty())
-                dependencies.push_back(guid);
+            references.push_back(m_material.GetHandle());
         }
     }
 }

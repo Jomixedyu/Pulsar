@@ -23,7 +23,7 @@ namespace pulsared
         void OnDrawAssetEditor(float dt) override;
 
     public:
-        static void DrawEffectsList(const pulsar::RCPtr<pulsar::VolumeProfile>& profile);
+        static void DrawEffectsList(const pulsar::ObjectPtr<pulsar::VolumeProfile>& profile);
     };
 
     inline SPtr<EditorWindow> VolumeProfileEditor::OnCreateEditorWindow()

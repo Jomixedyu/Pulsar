@@ -23,7 +23,7 @@ namespace pulsared
         void OnDrawAssetEditor(float dt) override;
 
     private:
-        void DrawFeatureList(const RCPtr<ViewPipelineSettings>& pipeline);
+        void DrawFeatureList(const ObjectPtr<ViewPipelineSettings>& pipeline);
     };
 
     inline SPtr<EditorWindow> ViewPipelineEditor::OnCreateEditorWindow()

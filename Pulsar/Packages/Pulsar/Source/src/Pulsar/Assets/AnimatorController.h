@@ -29,7 +29,7 @@ namespace pulsar
     struct AnimatorState
     {
         string           Name;
-        RCPtr<AnimationClip> Clip;
+        ObjectPtr<AnimationClip> Clip;
         float            Speed    = 1.f;
         bool             Loop     = true;
     };
@@ -65,16 +65,16 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // AnimatorController 资产
     // -----------------------------------------------------------------------
-    class AnimatorController : public AssetObject
+    class AnimatorController : public ObjectBase
     {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::AnimatorController, AssetObject);
+        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::AnimatorController, ObjectBase);
         CORELIB_CLASS_ATTR(
             new CreateAssetAttribute,
             new AssetIconAttribute("PulsarEd/Icons/animatorcontroller.png")
             )
     public:
 
-        static RCPtr<AnimatorController> StaticCreate(string_view name);
+        static ObjectPtr<AnimatorController> StaticCreate(string_view name);
 
         // --- States ---
         void                          AddState(AnimatorState state);
@@ -100,7 +100,7 @@ namespace pulsar
         void          SetDefaultState(const string& name) { m_defaultState = name; }
 
         void Serialize(ser::Archive& s) override;
-        void OnCollectAssetDependencies(array_list<jxcorlib::guid_t>& deps) override;
+        void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
 
     private:
         string                       m_defaultState;

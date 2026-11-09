@@ -89,21 +89,21 @@ namespace pulsared
 
         static array_list<ProgramPackage> GetPackageInfos();
 
-        static RCPtr<AssetObject> LoadAssetAtPath(string_view path);
-        static RCPtr<AssetObject> LoadAssetById(guid_t id);
+        static ObjectPtr<ObjectBase> LoadAssetAtPath(string_view path);
+        static ObjectPtr<ObjectBase> LoadAssetById(guid_t id);
         static bool ExistsAssetPath(string_view path);
         static string GetPathByGuid(guid_t id);
-        static string GetPathByAsset(const RCPtrBase& asset);
+        static string GetPathByAsset(const ObjectPtrBase& asset);
         static guid_t GetGuidByPath(string_view path);
         static string GetUniquePath(string_view path);
 
-        static bool ExistsAsset(const RCPtr<AssetObject>& asset);
+        static bool ExistsAsset(const ObjectPtr<ObjectBase>& asset);
         static void ReloadAsset(guid_t id);
-        static void Save(const RCPtr<AssetObject>& asset);
+        static void Save(const ObjectPtr<ObjectBase>& asset);
         static void SaveAll();
         // format. Remove after the serialization migration is done.
         static void NewAsset(string_view folderPath, string_view assetName, Type* assetType);
-        static bool CreateAsset(const RCPtr<AssetObject>& asset, string_view path);
+        static bool CreateAsset(const ObjectPtr<ObjectBase>& asset, string_view path);
         // Delete assets without folder
         static bool DeleteAssets(const array_list<string>& assetPaths, array_list<string>* errinfo = nullptr);
         // Only empty folders can be deleted
@@ -116,10 +116,10 @@ namespace pulsared
 
         static bool Rename(string_view srcAsset, string_view dstAsset);
 
-        static void MarkDirty(const RCPtr<AssetObject>& asset) noexcept;
-        static bool IsDirty(const RCPtr<AssetObject>& asset) noexcept;
+        static void MarkDirty(const ObjectPtr<ObjectBase>& asset) noexcept;
+        static bool IsDirty(const ObjectPtr<ObjectBase>& asset) noexcept;
         static bool IsDirtyHandle(const guid_t& asset) noexcept;
-        static void ResolveDirty(const RCPtr<AssetObject>& asset) noexcept;
+        static void ResolveDirty(const ObjectPtr<ObjectBase>& asset) noexcept;
 
 
         static inline const char* FileTreeRootPath = "Packages";
@@ -127,11 +127,11 @@ namespace pulsared
         static inline Function<bool, string_view, array_list<string>*> OnRequestDeleteAsset;
         static inline Action<string_view> OnDeletedAsset;
 
-        static inline Function<bool, RCPtr<AssetObject>> OnRequestSaveAsset;
-        static inline Action<RCPtr<AssetObject>> OnSavedAsset;
+        static inline Function<bool, ObjectPtr<ObjectBase>> OnRequestSaveAsset;
+        static inline Action<ObjectPtr<ObjectBase>> OnSavedAsset;
 
-        static inline Function<bool, RCPtr<AssetObject>, string_view> OnRequestCreateAsset;
-        static inline Action<RCPtr<AssetObject>> OnCreatedAsset;
+        static inline Function<bool, ObjectPtr<ObjectBase>, string_view> OnRequestCreateAsset;
+        static inline Action<ObjectPtr<ObjectBase>> OnCreatedAsset;
 
         static inline std::shared_ptr<AssetFileNode> FileTree;
         static inline std::unique_ptr<PersistentTexturePool> IconPool;

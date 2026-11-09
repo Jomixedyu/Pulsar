@@ -25,7 +25,7 @@ namespace pulsar
         static inline const char* Texture_Gray = "Pulsar/Texture/T_Gray";
         static inline const char* Texture_DefaultNormal = "Pulsar/Texture/T_DefaultNormal";
 
-        static RCPtr<Texture2D> GetTextureBlack();
+        static ObjectPtr<Texture2D> GetTextureBlack();
 
 
         static void ClearAssets();

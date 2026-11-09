@@ -92,9 +92,9 @@ namespace pulsar
         array_list<CurveKey> Keys;
     };
 
-    class Curve : public AssetObject
+    class Curve : public ObjectBase
     {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Curve, AssetObject);
+        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Curve, ObjectBase);
         CORELIB_CLASS_ATTR(new AssetIconAttribute("PulsarEd/Icons/curve.png"))
     public:
         virtual size_t GetCurveCount() const = 0;

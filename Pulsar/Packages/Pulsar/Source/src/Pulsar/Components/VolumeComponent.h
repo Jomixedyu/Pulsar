@@ -25,8 +25,8 @@ namespace pulsar
         int GetPriority() const { return m_priority; }
         void SetPriority(int value) { m_priority = value; }
 
-        const RCPtr<VolumeProfile>& GetProfile() const { return m_profile; }
-        void SetProfile(const RCPtr<VolumeProfile>& profile);
+        const ObjectPtr<VolumeProfile>& GetProfile() const { return m_profile; }
+        void SetProfile(const ObjectPtr<VolumeProfile>& profile);
 
         // Returns the effective box extent from the attached Node's Transform scale.
         // If the Node has no Transform, returns Vector3f::one().
@@ -36,7 +36,7 @@ namespace pulsar
         // Returns 1.0 for global volumes, or a 0~1 blend based on distance to box bounds.
         float ComputeBlendWeight(const Vector3f& worldPos) const;
 
-        void GetDependenciesAsset(array_list<guid_t>& deps) const override;
+        void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
         void PostEditChange(FieldInfo* info) override;
         void GetSubscribeObserverHandles(array_list<ObjectHandle>& out) override;
         void OnNotifyObserver(ObjectHandle inDependency, DependencyObjectState msg) override;
@@ -55,7 +55,7 @@ namespace pulsar
         int m_priority = 0;
 
         CORELIB_REFL_DECL_FIELD(m_profile);
-        RCPtr<VolumeProfile> m_profile;
+        ObjectPtr<VolumeProfile> m_profile;
 
 
     };

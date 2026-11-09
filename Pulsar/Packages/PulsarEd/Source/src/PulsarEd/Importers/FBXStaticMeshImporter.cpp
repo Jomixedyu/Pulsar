@@ -145,7 +145,7 @@ namespace pulsared
     // -----------------------------------------------------------------------
     // ProcessMesh（StaticMesh）
     // -----------------------------------------------------------------------
-    RCPtr<StaticMesh> ProcessMesh(FbxNode* fbxNode, bool inverseCoordsystem, bool recomputeTangents, bool useMikktspace)
+    ObjectPtr<StaticMesh> ProcessMesh(FbxNode* fbxNode, bool inverseCoordsystem, bool recomputeTangents, bool useMikktspace)
     {
         const auto name = fbxNode->GetName();
 

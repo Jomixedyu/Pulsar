@@ -24,9 +24,9 @@ namespace pulsar
         guid_t Right;
     };
 
-    class CubeMapAsset : public AssetObject
+    class CubeMapAsset : public ObjectBase
     {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::CubeMapAsset, AssetObject);
+        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::CubeMapAsset, ObjectBase);
     public:
         //uint32_t id;
     };

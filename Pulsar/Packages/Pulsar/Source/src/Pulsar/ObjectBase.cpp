@@ -2,6 +2,7 @@
 #include "ObjectBase.h"
 #include "ObjectSerialization.h"
 #include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib/Reflection.h>
 #include <map>
 #include <ranges>
 
@@ -10,6 +11,37 @@ namespace pulsar
 
     namespace
     {
+        void CollectReferenceValue(const SPtr<Object>& value, array_list<ObjectHandle>& references,
+            std::unordered_set<const Object*>& visited, array_list<SPtr<Object>>& visitedObjects)
+        {
+            if (!value) return;
+
+            if (auto* handle = dynamic_cast<BoxingObjectHandle*>(value.get()))
+            {
+                if (handle->GetHandle()) references.push_back(handle->GetHandle());
+                return;
+            }
+            if (auto* pointer = dynamic_cast<PointerBoxingObject*>(value.get()))
+            {
+                if (auto* object = dynamic_cast<ObjectBase*>(pointer->GetPointer()))
+                    if (object->GetObjectHandle()) references.push_back(object->GetObjectHandle());
+                return;
+            }
+            if (value->GetType()->IsPrimitiveType() || value->GetType()->IsEnum()) return;
+            if (!visited.insert(value.get()).second) return;
+            visitedObjects.push_back(value);
+
+            if (auto* list = dynamic_cast<IList*>(value.get()))
+            {
+                for (int32_t index = 0; index < list->GetCount(); ++index)
+                    CollectReferenceValue(list->At(index), references, visited, visitedObjects);
+                return;
+            }
+
+            for (FieldInfo* field : value->GetType()->GetFieldInfos(TypeBinding::NonPublic))
+                CollectReferenceValue(field->GetValue(value.get()), references, visited, visitedObjects);
+        }
+
         struct RuntimeObjectPointerValue
         {
             ObjectHandle Handle{};
@@ -369,6 +401,14 @@ namespace pulsar
     void ObjectBase::Serialize(ser::Archive& s)
     {
         ser::ReadWriteArchiveValue(s, *this);
+    }
+
+    void ObjectBase::CollectObjectReferences(array_list<ObjectHandle>& references) const
+    {
+        std::unordered_set<const Object*> visited;
+        array_list<SPtr<Object>> visitedObjects;
+        for (FieldInfo* field : GetType()->GetFieldInfos(TypeBinding::NonPublic))
+            CollectReferenceValue(field->GetValue(this), references, visited, visitedObjects);
     }
 
     void ObjectBase::PostEditChange(FieldInfo* info)

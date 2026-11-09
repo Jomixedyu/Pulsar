@@ -28,9 +28,9 @@ namespace pulsared
                lower.find("_specular") != std::string::npos;
     }
 
-    array_list<RCPtr<AssetObject>> ImageImporter::Import(AssetImporterSettings* settings)
+    array_list<ObjectPtr<ObjectBase>> ImageImporter::Import(AssetImporterSettings* settings)
     {
-        array_list<RCPtr<AssetObject>> importAssets;
+        array_list<ObjectPtr<ObjectBase>> importAssets;
         for (auto& file : *settings->ImportFiles)
         {
             auto asset = NewAssetObject<Texture2D>();

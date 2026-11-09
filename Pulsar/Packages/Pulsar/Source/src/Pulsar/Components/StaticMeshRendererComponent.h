@@ -28,7 +28,7 @@ namespace pulsar
         SPtr<rendering::SceneProxy> CreateSceneProxy() override;
     public:
         void GetSubscribeObserverHandles(array_list<ObjectHandle>& out) override;
-        List_sp<RCPtr<Material>> GetMaterials() const { return this->m_materials; }
+        List_sp<ObjectPtr<Material>> GetMaterials() const { return this->m_materials; }
 
         void PostEditChange(FieldInfo* info) override;
 
@@ -37,12 +37,12 @@ namespace pulsar
         bool HasBounds() const override { return true; }
         BoxSphereBounds3f GetBoundsWS() override;
 
-        RCPtr<StaticMesh> GetStaticMesh() const { return m_staticMesh; }
-        void SetStaticMesh(RCPtr<StaticMesh> staticMesh);
+        ObjectPtr<StaticMesh> GetStaticMesh() const { return m_staticMesh; }
+        void SetStaticMesh(ObjectPtr<StaticMesh> staticMesh);
 
-        RCPtr<Material> GetMaterial(int index) const;
-        void   SetMaterial(int index, RCPtr<Material> material);
-        size_t AddMaterial(RCPtr<Material> material = nullptr);
+        ObjectPtr<Material> GetMaterial(int index) const;
+        void   SetMaterial(int index, ObjectPtr<Material> material);
+        size_t AddMaterial(ObjectPtr<Material> material = nullptr);
         void   RemoveMaterial(size_t index);
         size_t GetMaterialCount() const { return m_materialsSize; }
 
@@ -50,7 +50,7 @@ namespace pulsar
         void EndComponent() override;
         void OnDrawGizmo(GizmoPainter* painter, bool selected) override;
 
-        void GetDependenciesAsset(array_list<jxcorlib::guid_t>& deps) const override;
+        void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
         void OnReceiveMessage(MessageId id) override;
 
         bool GetShowNormalGizmo() const { return m_showNormalGizmo; }
@@ -72,7 +72,7 @@ namespace pulsar
         void ResolveRenderStateDirty() override;
     protected:
         CORELIB_REFL_DECL_FIELD(m_materials, new ListItemAttribute(cltypeof<Material>()));
-        List_sp<RCPtr<Material>> m_materials;
+        List_sp<ObjectPtr<Material>> m_materials;
 
         CORELIB_REFL_DECL_FIELD(m_priorities);
         List_sp<int32_t> m_priorities;
@@ -80,7 +80,7 @@ namespace pulsar
         size_t m_materialsSize = 0;
 
         CORELIB_REFL_DECL_FIELD(m_staticMesh);
-        RCPtr<StaticMesh> m_staticMesh;
+        ObjectPtr<StaticMesh> m_staticMesh;
 
         CORELIB_REFL_DECL_FIELD(m_isCastShadow);
         bool m_isCastShadow = true;

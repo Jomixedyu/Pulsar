@@ -26,9 +26,9 @@ namespace pulsar
         BLENDWEIGHT  = 14, // 骨骼权重 (float4)
     };
 
-    class Shader final : public AssetObject, public IGPUResource
+    class Shader final : public ObjectBase, public IGPUResource
     {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Shader, AssetObject);
+        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Shader, ObjectBase);
         CORELIB_CLASS_ATTR(
             new CreateAssetAttribute(BuiltinAsset::Shader_Missing),
             new AssetIconAttribute("PulsarEd/Icons/shader.png")
@@ -37,7 +37,7 @@ namespace pulsar
         virtual void Serialize(ser::Archive& s) override;
         void PostEditChange(FieldInfo* info) override;
 
-        static RCPtr<Shader> StaticCreate(string_view name);
+        static ObjectPtr<Shader> StaticCreate(string_view name);
 
         SPtr<ShaderConfig> GetConfig() const { return m_config; }
 

@@ -8,7 +8,7 @@ namespace pulsar
         init_sptr_member(m_sprites);
     }
 
-    RCPtr<SpriteAtlas> SpriteAtlas::StaticCreate(index_string name, RCPtr<Texture2D> tex, Vector2f uv0, Vector2f uv1)
+    ObjectPtr<SpriteAtlas> SpriteAtlas::StaticCreate(index_string name, ObjectPtr<Texture2D> tex, Vector2f uv0, Vector2f uv1)
     {
         auto ptr = NewAssetObject<ThisClass>();
 
@@ -31,7 +31,7 @@ namespace pulsar
         }
     }
 
-    void SpriteAtlas::SetTexture(RCPtr<Texture2D> tex)
+    void SpriteAtlas::SetTexture(ObjectPtr<Texture2D> tex)
     {
         m_texture = std::move(tex);
 

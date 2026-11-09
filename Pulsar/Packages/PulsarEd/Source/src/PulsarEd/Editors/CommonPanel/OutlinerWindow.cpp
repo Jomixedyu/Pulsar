@@ -233,7 +233,7 @@ namespace pulsared
             bool isFocus = (currentScene == world->GetFocusScene());
 
             string label = string(ICON_FK_MAP) + " " + currentScene->GetName();
-            if (auto asset = cast<AssetObject>(currentScene))
+            if (auto asset = cast<ObjectBase>(currentScene))
             {
                 if (AssetDatabase::IsDirty(asset))
                 {

@@ -341,7 +341,7 @@ namespace pulsared
                 }
             });
 
-            for (Type* type : AssemblyManager::GlobalSearchType(cltypeof<AssetObject>()))
+            for (Type* type : AssemblyManager::GlobalSearchType(cltypeof<ObjectBase>()))
             {
                 if (!type->IsDefinedAttribute(cltypeof<CreateAssetAttribute>()))
                 {
@@ -521,7 +521,7 @@ namespace pulsared
             {
                 const auto dragData = static_cast<AssetObjectDragInfo*>(payload->Data);
 
-                if (dragData->Type->IsSubclassOf(cltypeof<AssetObject>()) || dragData->Type == cltypeof<FolderAsset>())
+                if (dragData->Type->IsSubclassOf(cltypeof<ObjectBase>()) || dragData->Type == cltypeof<FolderAsset>())
                 {
                     if ((payload = ImGui::AcceptDragDropPayload(AssetObjectDragInfo::Name.data())))
                     {

@@ -9,9 +9,9 @@ namespace pulsar
         CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::FullScreenRenderFeatureSettings, RenderFeatureSettings);
     public:
         RenderFeatureFactory BuildRenderFeatureFactory() const override;
-        void CollectAssetDependencies(array_list<guid_t>& dependencies) override;
+        void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
 
         CORELIB_REFL_DECL_FIELD(m_material);
-        RCPtr<Material> m_material;
+        ObjectPtr<Material> m_material;
     };
 }

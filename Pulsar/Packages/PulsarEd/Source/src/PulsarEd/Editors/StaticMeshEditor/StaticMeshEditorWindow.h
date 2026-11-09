@@ -27,7 +27,7 @@ namespace pulsared
         void OnRefreshMenuContexts() override;
 
     protected:
-        RCPtr<StaticMesh> m_staticmesh;
+        ObjectPtr<StaticMesh> m_staticmesh;
         int m_uvPreviewChannel = 0;
     };
 

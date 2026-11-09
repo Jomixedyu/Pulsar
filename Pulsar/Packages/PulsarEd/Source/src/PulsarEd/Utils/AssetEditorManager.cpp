@@ -13,7 +13,7 @@
 namespace pulsared
 {
 
-    void AssetEditorManager::OpenAssetEditor(RCPtr<AssetObject> asset)
+    void AssetEditorManager::OpenAssetEditor(ObjectPtr<ObjectBase> asset)
     {
         if (auto prefab = cast<Prefab>(asset))
         {

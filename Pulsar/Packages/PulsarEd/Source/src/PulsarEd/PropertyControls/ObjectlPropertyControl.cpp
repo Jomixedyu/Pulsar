@@ -15,7 +15,7 @@ namespace PImGui
 namespace pulsared
 {
 
-    static void RenderAssetPickerList(SPtr<AssetFileNode> node, Type* type, const string& searchLower, BoxingRCPtrBase* obj, bool& isChanged)
+    static void RenderAssetPickerList(SPtr<AssetFileNode> node, Type* type, const string& searchLower, BoxingObjectPtrBase* obj, bool& isChanged)
     {
         if (!node) return;
         for (auto& child : node->GetChildren())
@@ -48,7 +48,7 @@ namespace pulsared
         }
     }
 
-    static bool AssetObjectControl(BoxingRCPtrBase* obj, Type* type)
+    static bool AssetObjectControl(BoxingObjectPtrBase* obj, Type* type)
     {
         auto ptr = obj->ptr;
 
@@ -211,7 +211,7 @@ namespace pulsared
             return false;
         }
 
-        if (auto rcobjPtr = dynamic_cast<BoxingRCPtrBase*>(prop))
+        if (auto rcobjPtr = dynamic_cast<BoxingObjectPtrBase*>(prop))
         {
             return AssetObjectControl(rcobjPtr, type);
         }

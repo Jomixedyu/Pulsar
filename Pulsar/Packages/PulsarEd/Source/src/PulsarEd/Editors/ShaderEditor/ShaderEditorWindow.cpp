@@ -19,7 +19,7 @@ namespace pulsared
         CORELIB_DEF_TYPE(AssemblyObject_pulsared, pulsared::ShaderEditorMenuContext, AssetEditorMenuContext);
 
     public:
-        ShaderEditorMenuContext(RCPtr<AssetObject> asset)
+        ShaderEditorMenuContext(ObjectPtr<ObjectBase> asset)
             : base(asset)
         {
         }
@@ -41,7 +41,7 @@ namespace pulsared
                         const auto ctx = ctxs->FindContext<AssetEditorMenuContext>();
                         if (!ctx)
                             return;
-                        if (const RCPtr<Shader> shader = cast<Shader>(ctx->Asset))
+                        if (const ObjectPtr<Shader> shader = cast<Shader>(ctx->Asset))
                         {
                             // TODO: 迁移到新的 ShaderInstanceCache 编译流程
                         }
@@ -82,7 +82,7 @@ namespace pulsared
         static MenuInit _MenuInit_;
         base::OnDrawImGui(dt);
 
-        RCPtr<Shader> shader = cast<Shader>(m_assetObject);
+        ObjectPtr<Shader> shader = cast<Shader>(m_assetObject);
         if (PImGui::PropertyGroup("Shader"))
         {
             PImGui::ObjectFieldProperties(

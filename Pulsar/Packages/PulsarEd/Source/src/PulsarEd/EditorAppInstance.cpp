@@ -122,9 +122,9 @@ namespace pulsared
     namespace ShapeMeshUtils
     {
         ObjectPtr<Node> CreateCube(
-            RCPtr<NodeCollection> scene,
+            ObjectPtr<NodeCollection> scene,
             string name = "Node",
-            RCPtr<Material> material = nullptr,
+            ObjectPtr<Material> material = nullptr,
             bool dynamicBody = false,
             Vector3f position = Vector3f(),
             Vector3f rotation = Vector3f(),
@@ -152,9 +152,9 @@ namespace pulsared
             return node;
         }
         ObjectPtr<Node> CreateSphere(
-            RCPtr<NodeCollection> scene,
+            ObjectPtr<NodeCollection> scene,
             string name = "Node",
-            RCPtr<Material> material = nullptr,
+            ObjectPtr<Material> material = nullptr,
             bool dynamicBody = false,
             Vector3f position = Vector3f(),
             Vector3f rotation = Vector3f(),
@@ -311,7 +311,7 @@ namespace pulsared
 
     // Icons are decoded once on the main thread and wrapped in a Texture2D
     // asset; the pool owns its GPU lifecycle from there.
-    static pulsar::RCPtr<pulsar::Texture2D> _LoadIconTexture(string_view path)
+    static pulsar::ObjectPtr<pulsar::Texture2D> _LoadIconTexture(string_view path)
     {
         auto icon = FileUtil::ReadAllBytes(AssetDatabase::PackagePathToPhysicsPath(path));
         if (icon.empty())
@@ -407,7 +407,7 @@ namespace pulsared
 
         // 注册 Pending/Error shader 资产；入口名在运行时从 ShaderConfig 按 passName 查找
         {
-            auto LoadBuiltinShader = [](const std::string& assetPath) -> RCPtr<pulsar::Shader>
+            auto LoadBuiltinShader = [](const std::string& assetPath) -> ObjectPtr<pulsar::Shader>
             {
                 return cast<pulsar::Shader>(AssetDatabase::LoadAssetAtPath(assetPath));
             };

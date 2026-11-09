@@ -16,7 +16,7 @@ namespace pulsared
         void OnOpen() override;
         void OnClose() override;
     private:
-        array_list<RCPtr<Shader>> m_shaders;
+        array_list<ObjectPtr<Shader>> m_shaders;
         array_list<string> m_shaderPaths;
     };
 }

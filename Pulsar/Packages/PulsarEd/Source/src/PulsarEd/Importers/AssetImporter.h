@@ -24,7 +24,7 @@ namespace pulsared
     {
     public:
         virtual ~AssetImporter() = default;
-        virtual array_list<RCPtr<AssetObject>> Import(AssetImporterSettings* settings) = 0;
+        virtual array_list<ObjectPtr<ObjectBase>> Import(AssetImporterSettings* settings) = 0;
         virtual string GetImporterType() const = 0;
     };
 

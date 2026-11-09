@@ -56,7 +56,7 @@ namespace pulsar
     };
 
     // Lightweight GPU resource bundle for transient / internal render targets.
-    // NOT an AssetObject — purely manages GFX attachments and FBO.
+    // NOT an ObjectBase — purely manages GFX attachments and FBO.
     struct RGPhysicalTexture
     {
         int32_t width = 0;

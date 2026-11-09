@@ -154,7 +154,7 @@ namespace pulsar
         UpdateRTBackgroundColor();
     }
 
-    void CameraComponent::SetRenderTexture(const RCPtr<RenderTexture>& value, bool managed)
+    void CameraComponent::SetRenderTexture(const ObjectPtr<RenderTexture>& value, bool managed)
     {
         if (value)
         {

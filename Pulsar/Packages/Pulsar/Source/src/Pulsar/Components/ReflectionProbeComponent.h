@@ -22,7 +22,7 @@ namespace pulsar
         CORELIB_CLASS_ATTR(new CategoryAttribute("Reflection"), new ComponentIconAttribute(ICON_FK_EYE));
 
     public:
-        void RenderToTextureCube(RCPtr<TextureCube> cube);
+        void RenderToTextureCube(ObjectPtr<TextureCube> cube);
 
 
     };

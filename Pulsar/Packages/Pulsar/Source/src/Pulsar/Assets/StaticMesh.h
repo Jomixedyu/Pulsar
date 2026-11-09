@@ -51,7 +51,7 @@ namespace pulsar
 
         virtual void Serialize(ser::Archive& s) override;
 
-        static RCPtr<StaticMesh> StaticCreate(
+        static ObjectPtr<StaticMesh> StaticCreate(
             string_view name,
             array_list<StaticMeshSection>&& vertData,
             array_list<string>&& materialNames);

@@ -35,7 +35,7 @@ namespace pulsar
                 break;
             case ShaderPropertyType::Texture2D:
             {
-                RCPtr<Texture> tex = prop.AsTexture2D();
+                ObjectPtr<Texture> tex = prop.AsTexture2D();
                 if (tex)
                     tex->EnsureGPUResource();
                 data.Textures.emplace(name, tex ? tex->GetTextureProxy() : nullptr);

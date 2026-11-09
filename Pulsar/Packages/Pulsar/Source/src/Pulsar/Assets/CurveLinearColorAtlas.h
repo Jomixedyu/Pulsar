@@ -29,7 +29,7 @@ namespace pulsar
         void OnNotifyObserver(ObjectHandle inDependency, DependencyObjectState msg) override;
         void GetSubscribeObserverHandles(array_list<ObjectHandle>& out) override;
 
-        void OnCollectAssetDependencies(array_list<guid_t>& deps) override;
+        void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
     protected:
 
         CORELIB_REFL_DECL_FIELD(m_width, new RangePropertyAttribute(4, 2048))
@@ -39,7 +39,7 @@ namespace pulsar
         int m_height;
 
         CORELIB_REFL_DECL_FIELD(m_colorCurveAssets, new ListItemAttribute(cltypeof<CurveLinearColor>()));
-        List_sp<RCPtr<CurveLinearColor>> m_colorCurveAssets;
+        List_sp<ObjectPtr<CurveLinearColor>> m_colorCurveAssets;
 
         bool m_isCreatedGpuResource = false;
         array_list<Color4b> m_bitmap;

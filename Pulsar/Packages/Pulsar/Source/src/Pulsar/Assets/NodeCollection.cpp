@@ -310,7 +310,7 @@ namespace pulsar
 
 
 
-    void NodeCollection::AddTemplateInstance(RCPtr<NodeCollection> tmpl)
+    void NodeCollection::AddTemplateInstance(ObjectPtr<NodeCollection> tmpl)
     {
         TemplateInstanceInfo info;
         info.Template = tmpl;
@@ -402,7 +402,7 @@ namespace pulsar
             UnpackTemplateInstance(index);
     }
 
-    array_list<ObjectPtr<Node>> NodeCollection::CombineFrom(RCPtr<NodeCollection> collection)
+    array_list<ObjectPtr<Node>> NodeCollection::CombineFrom(ObjectPtr<NodeCollection> collection)
     {
         // 临时 finder：oldGuid → 新建对象（节点和组件）
         // 重定向表：模板对象 GUID → 新实例对象（节点和组件）
@@ -484,25 +484,13 @@ namespace pulsar
         return newRoots;
     }
 
-    void NodeCollection::OnCollectAssetDependencies(array_list<guid_t>& deps)
+    void NodeCollection::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
-        for (auto& node : *m_nodes)
-        {
-            if (node->IsTransientObject())
-            {
-                continue;
-            }
-            if (node->IsTemplateInstance())
-            {
-                continue;
-            }
-            node->GetDependenciesAsset(deps);
-        }
-        // 模板资产依赖
+        base::CollectObjectReferences(references);
         for (auto& inst : m_templateInstances)
         {
             if (inst.Template)
-                deps.push_back(inst.Template.GetGuid());
+                references.push_back(inst.Template.GetHandle());
         }
     }
 

@@ -25,7 +25,7 @@ namespace pulsared
         void OnDrawAssetPropertiesUI(float dt) override;
         void OnDrawAssetPreviewUI(float dt) override;
     private:
-        RCPtr<pulsar::AnimationClip> m_clip;
+        ObjectPtr<pulsar::AnimationClip> m_clip;
         bool m_isPlaying = false;
         float m_previewTime = 0.f;
     };

@@ -31,7 +31,7 @@ namespace pulsared
         void OnDrawAssetPropertiesUI(float dt) override;
         void OnDrawAssetPreviewUI(float dt) override;
 
-        //RCPtr<Material> m_ppMat;
+        //ObjectPtr<Material> m_ppMat;
     };
 
     inline SPtr<EditorWindow> SpriteEditor::OnCreateEditorWindow()

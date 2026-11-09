@@ -16,12 +16,13 @@ namespace pulsar
         ser::ArchiveField(s, "Features", m_features);
     }
 
-    void ViewPipelineSettings::OnCollectAssetDependencies(array_list<guid_t>& dependencies)
+    void ViewPipelineSettings::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
+        base::CollectObjectReferences(references);
         for (const auto& feature : *m_features)
         {
             if (feature)
-                feature->CollectAssetDependencies(dependencies);
+                feature->CollectObjectReferences(references);
         }
     }
 

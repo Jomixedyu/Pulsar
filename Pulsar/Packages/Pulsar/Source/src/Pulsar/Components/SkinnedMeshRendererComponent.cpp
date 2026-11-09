@@ -22,7 +22,7 @@ namespace pulsar
     {
         // Game thread: resolve material assets to render proxies, falling back
         // to the Error material for null / invalid entries.
-        array_list<std::shared_ptr<MaterialProxy>> ResolveMaterialProxies(const array_list<RCPtr<Material>>& materials)
+        array_list<std::shared_ptr<MaterialProxy>> ResolveMaterialProxies(const array_list<ObjectPtr<Material>>& materials)
         {
             array_list<std::shared_ptr<MaterialProxy>> result;
             result.reserve(materials.size());
@@ -481,7 +481,7 @@ namespace pulsar
         }
     }
 
-    void SkinnedMeshRendererComponent::SetSkinnedMesh(const RCPtr<SkinnedMesh>& mesh)
+    void SkinnedMeshRendererComponent::SetSkinnedMesh(const ObjectPtr<SkinnedMesh>& mesh)
     {
         m_skinnedMesh = mesh;
         RebuildBoneReferences();
@@ -500,19 +500,19 @@ namespace pulsar
             m_renderObject->UploadBoneMatrices(boneMatrices);
     }
 
-    RCPtr<Material> SkinnedMeshRendererComponent::GetMaterial(int index) const
+    ObjectPtr<Material> SkinnedMeshRendererComponent::GetMaterial(int index) const
     {
         return m_materials->at(index);
     }
 
-    void SkinnedMeshRendererComponent::SetMaterial(int index, RCPtr<Material> material)
+    void SkinnedMeshRendererComponent::SetMaterial(int index, ObjectPtr<Material> material)
     {
         if (index >= (int)m_materials->size()) return;
         m_materials->at(index) = std::move(material);
         OnMaterialChanged();
     }
 
-    size_t SkinnedMeshRendererComponent::AddMaterial(RCPtr<Material> material)
+    size_t SkinnedMeshRendererComponent::AddMaterial(ObjectPtr<Material> material)
     {
         ResizeMaterials(m_materials->size() + 1);
         if (material) SetMaterial((int)m_materialsSize - 1, material);
@@ -661,12 +661,12 @@ namespace pulsar
         }
     }
 
-    void SkinnedMeshRendererComponent::GetDependenciesAsset(array_list<guid_t>& deps) const
+    void SkinnedMeshRendererComponent::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
-        SceneObject::GetDependenciesAsset(deps);
+        base::CollectObjectReferences(references);
         if (m_skinnedMesh)
         {
-            deps.push_back(m_skinnedMesh.GetGuid());
+            references.push_back(m_skinnedMesh.GetHandle());
         }
         if (m_materials)
         {
@@ -674,7 +674,7 @@ namespace pulsar
             {
                 if (mat)
                 {
-                    deps.push_back(mat.GetGuid());
+                    references.push_back(mat.GetHandle());
                 }
             }
         }

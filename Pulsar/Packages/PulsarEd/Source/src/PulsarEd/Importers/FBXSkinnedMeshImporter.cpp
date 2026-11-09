@@ -12,7 +12,7 @@ namespace pulsared
     // -----------------------------------------------------------------------
     // ProcessSkinnedMesh（SkinnedMesh）
     // -----------------------------------------------------------------------
-    RCPtr<SkinnedMesh> ProcessSkinnedMesh(FbxNode* fbxNode, RCPtr<Skeleton> skeleton, bool inverseCoordsystem, bool recomputeTangents, bool useMikktspace)
+    ObjectPtr<SkinnedMesh> ProcessSkinnedMesh(FbxNode* fbxNode, ObjectPtr<Skeleton> skeleton, bool inverseCoordsystem, bool recomputeTangents, bool useMikktspace)
     {
         const auto name = fbxNode->GetName();
 
@@ -257,7 +257,7 @@ namespace pulsared
         return Quat4f{-q.x, q.y, -q.z, q.w};
     }
 
-    RCPtr<Skeleton> ProcessSkeleton(FbxScene* fbxScene, const string& name, bool inverseCoordSystem)
+    ObjectPtr<Skeleton> ProcessSkeleton(FbxScene* fbxScene, const string& name, bool inverseCoordSystem)
     {
         array_list<FbxSkeletonNodeInfo> skeletonNodes;
         CollectSkeletonNodesRecursive(fbxScene->GetRootNode(), skeletonNodes, -1);

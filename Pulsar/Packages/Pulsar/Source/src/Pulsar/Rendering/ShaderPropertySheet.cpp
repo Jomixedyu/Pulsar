@@ -92,7 +92,7 @@ namespace pulsar
                             }
                             case ShaderPropertyType::Texture2D:
                             {
-                                RCPtr<Texture> value;
+                                ObjectPtr<Texture> value;
                                 propertyValid = jxcorlib::ser::ArchiveField(item, "Value", value);
                                 if (propertyValid) property.SetValue(value);
                                 break;

@@ -4,5 +4,5 @@ namespace pulsar
 {
     class World;
     class Node;
-    class AssetObject;
+    class ObjectBase;
 }

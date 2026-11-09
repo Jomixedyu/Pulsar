@@ -77,7 +77,7 @@ namespace pulsar
         std::string     name;
         RGResourceKind  kind     = RGResourceKind::Transient;
         RGTextureDesc   texDesc;
-        // Pre-resolved external GPU resources (game thread fills this; no AssetObject).
+        // Pre-resolved external GPU resources (game thread fills this; no ObjectBase).
         int32_t                        externalWidth  = 0;
         int32_t                        externalHeight = 0;
         array_list<gfx::GFXTexturePtr> externalAttachments;

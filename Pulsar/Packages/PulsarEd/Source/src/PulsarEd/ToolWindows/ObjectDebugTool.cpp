@@ -41,7 +41,7 @@ namespace pulsared
 
 
             ImGui::TableSetColumnIndex(3);
-            ImGui::Text(AssetDatabase::GetPathByAsset(RCPtrBase::SafeCreate(info.Handle)).c_str());
+            ImGui::Text(AssetDatabase::GetPathByAsset(ObjectPtrBase::SafeCreate(info.Handle)).c_str());
 
             ImGui::TableSetColumnIndex(4);
             ImGui::Text(std::to_string(RuntimeObjectManager::GetPointer(info.Handle)->RefCount()).c_str());

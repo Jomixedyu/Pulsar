@@ -5,16 +5,16 @@
 
 namespace pulsar
 {
-    class ViewPipelineSettings : public AssetObject
+    class ViewPipelineSettings : public ObjectBase
     {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::ViewPipelineSettings, AssetObject);
+        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::ViewPipelineSettings, ObjectBase);
         CORELIB_CLASS_ATTR(new CreateAssetAttribute("Pulsar/Render Pipelines/View"));
 
     public:
         ViewPipelineSettings();
 
         void Serialize(ser::Archive& s) override;
-        void OnCollectAssetDependencies(array_list<guid_t>& dependencies) override;
+        void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
         void PostEditChange(FieldInfo* info) override;
         void GetSubscribeObserverHandles(array_list<ObjectHandle>& out) override;
         void OnNotifyObserver(ObjectHandle inDependency, DependencyObjectState msg) override;

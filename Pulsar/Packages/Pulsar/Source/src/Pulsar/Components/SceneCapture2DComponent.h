@@ -34,7 +34,7 @@ namespace pulsar
         float GetOrthoSize() const { return m_orthoSize; }
         void SetOrthoSize(float value);
 
-        const RCPtr<RenderTexture>& GetRenderTexture() const { return m_renderTarget; }
+        const ObjectPtr<RenderTexture>& GetRenderTexture() const { return m_renderTarget; }
 
         uint32_t GetMSAASamples() const { return m_msaaSamples; }
         void SetMSAASamples(uint32_t value)
@@ -72,7 +72,7 @@ namespace pulsar
         Color4f m_backgroundColor{};
 
         CORELIB_REFL_DECL_FIELD(m_renderTarget);
-        RCPtr<RenderTexture> m_renderTarget;
+        ObjectPtr<RenderTexture> m_renderTarget;
 
         CORELIB_REFL_DECL_FIELD(m_orthoSize);
         float m_orthoSize = 1;
@@ -90,6 +90,6 @@ namespace pulsar
         #endif
 
     protected:
-        RCPtr<class Texture2D> m_gizmoTexture;
+        ObjectPtr<class Texture2D> m_gizmoTexture;
     };
 } // namespace pulsar

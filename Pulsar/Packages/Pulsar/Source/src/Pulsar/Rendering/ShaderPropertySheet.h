@@ -30,7 +30,7 @@ namespace pulsar
             m_properties[name].SetValue(value);
         }
 
-        void SetTexture(const std::string& name, const RCPtr<Texture>& value)
+        void SetTexture(const std::string& name, const ObjectPtr<Texture>& value)
         {
             m_properties[name].SetValue(value);
         }
@@ -67,7 +67,7 @@ namespace pulsar
             return true;
         }
 
-        bool GetTexture(const std::string& name, RCPtr<Texture>& outValue) const
+        bool GetTexture(const std::string& name, ObjectPtr<Texture>& outValue) const
         {
             auto it = m_properties.find(name);
             if (it == m_properties.end()) return false;

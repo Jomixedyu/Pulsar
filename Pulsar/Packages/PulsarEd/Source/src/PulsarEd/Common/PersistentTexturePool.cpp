@@ -10,7 +10,7 @@ namespace pulsared
         ClearCache();
     }
 
-    void PersistentTexturePool::Register(const index_string& name, const pulsar::RCPtr<pulsar::Texture2D>& texture)
+    void PersistentTexturePool::Register(const index_string& name, const pulsar::ObjectPtr<pulsar::Texture2D>& texture)
     {
         if (!texture)
             return;

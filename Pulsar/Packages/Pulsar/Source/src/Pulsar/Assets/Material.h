@@ -18,9 +18,9 @@
 
 namespace pulsar
 {
-    class Material final : public AssetObject, public IGPUResource
+    class Material final : public ObjectBase, public IGPUResource
     {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Material, AssetObject);
+        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Material, ObjectBase);
         CORELIB_CLASS_ATTR(
             new CreateAssetAttribute("Pulsar/Materials/Error"),
             new AssetIconAttribute("PulsarEd/Icons/material.png")
@@ -30,7 +30,7 @@ namespace pulsar
         Material();
         void OnDestroy() override;
 
-        static RCPtr<Material> StaticCreate(const RCPtr<Shader>& shader, string_view name = {});
+        static ObjectPtr<Material> StaticCreate(const ObjectPtr<Shader>& shader, string_view name = {});
 
         virtual void Serialize(ser::Archive& s) override;
     public:
@@ -38,7 +38,7 @@ namespace pulsar
         virtual void DestroyGPUResource() override;
         virtual bool IsCreatedGPUResource() const override;
 
-        void OnCollectAssetDependencies(array_list<jxcorlib::guid_t> &deps) override;
+        void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
         void GetSubscribeObserverHandles(array_list<ObjectHandle>& out) override;
 
     protected:
@@ -47,12 +47,12 @@ namespace pulsar
         // Parameter accessors (operate on m_sheet)
         void SetIntScalar(const index_string& name, int value);
         void SetFloat(const index_string& name, float value);
-        void SetTexture(const index_string& name, const RCPtr<Texture>& value);
+        void SetTexture(const index_string& name, const ObjectPtr<Texture>& value);
         void SetVector4(const index_string& name, const Vector4f& value);
         int GetIntScalar(const index_string& name);
         float GetScalar(const index_string& name);
         Vector4f GetVector4(const index_string& name);
-        RCPtr<Texture> GetTexture(const index_string& name);
+        ObjectPtr<Texture> GetTexture(const index_string& name);
 
         // User-triggered: upload dirty parameters to the render proxy.
         // Call this after modifying material parameters (SetFloat / SetTexture / etc.).
@@ -60,12 +60,12 @@ namespace pulsar
 
         // Render-thread mirror of this material's render state (1:1). Created in EnsureGPUResource.
         // Render-side code (mesh batches, post-process passes) references this proxy instead of
-        // the Material so the render thread never holds an RCPtr<Material>.
+        // the Material so the render thread never holds an ObjectPtr<Material>.
         const std::shared_ptr<MaterialProxy>& GetRenderProxy() const { return m_renderProxy; }
 
     public:
-        RCPtr<Shader> GetShader() const;
-                void SetShader(RCPtr<Shader> value);
+        ObjectPtr<Shader> GetShader() const;
+                void SetShader(ObjectPtr<Shader> value);
         void ApplyShaderDefaults();
 
         void SetGraphicsPipelineOverride(const SPtr<ShaderConfigGraphicsPipeline>& value)
@@ -124,7 +124,7 @@ namespace pulsar
 
     private:
         CORELIB_REFL_DECL_FIELD(m_shader);
-        RCPtr<Shader> m_shader;
+        ObjectPtr<Shader> m_shader;
 
         CORELIB_REFL_DECL_FIELD(m_queue);
         ShaderPassRenderQueueType m_queue = ShaderPassRenderQueueType::Opaque;

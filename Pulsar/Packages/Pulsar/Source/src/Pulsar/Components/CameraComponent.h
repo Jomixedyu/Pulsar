@@ -36,7 +36,7 @@ namespace pulsar
         void ResizeManagedRenderTexture(int width, int height);
     public:
 
-        void SetRenderTexture(const RCPtr<RenderTexture>& value, bool managed = false);
+        void SetRenderTexture(const ObjectPtr<RenderTexture>& value, bool managed = false);
 
         Ray ScreenPointToRay(Vector2f mousePosition) const;
 

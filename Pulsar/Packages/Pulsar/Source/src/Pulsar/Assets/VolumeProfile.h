@@ -6,16 +6,16 @@
 
 namespace pulsar
 {
-    class VolumeProfile : public AssetObject
+    class VolumeProfile : public ObjectBase
     {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::VolumeProfile, AssetObject);
+        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::VolumeProfile, ObjectBase);
         CORELIB_CLASS_ATTR(new CreateAssetAttribute);
 
     public:
         VolumeProfile();
 
     void Serialize(ser::Archive& s) override;
-    void OnCollectAssetDependencies(array_list<guid_t>& deps) override;
+    void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
     void PostEditChange(FieldInfo* info) override;
     void GetSubscribeObserverHandles(array_list<ObjectHandle>& out) override;
     void OnNotifyObserver(ObjectHandle inDependency, DependencyObjectState msg) override;

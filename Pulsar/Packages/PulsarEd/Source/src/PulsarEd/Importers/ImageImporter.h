@@ -19,7 +19,7 @@ namespace pulsared
     public:
         //static ObjectPtr<Node> Import(string_view path, FBXImporterSettings* settings);
         string GetImporterType() const override { return "ImageImporter"; }
-        array_list<RCPtr<AssetObject>> Import(AssetImporterSettings* settings) override;
+        array_list<ObjectPtr<ObjectBase>> Import(AssetImporterSettings* settings) override;
     };
 
     class PULSARED_API ImageImporterFactory final : public AssetImporterFactory

@@ -37,9 +37,9 @@ namespace pulsar
 {
     namespace rendering { class TextureProxy; }
 
-    class Texture : public AssetObject, public IGPUResource
+    class Texture : public ObjectBase, public IGPUResource
     {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Texture, AssetObject);
+        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Texture, ObjectBase);
 
     public:
         static hash_map<TextureCompressionFormat, gfx::GFXTextureFormat>* StaticGetFormatMapping(OSPlatform platform);

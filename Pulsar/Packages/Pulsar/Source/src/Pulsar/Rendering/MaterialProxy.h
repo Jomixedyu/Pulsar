@@ -117,7 +117,7 @@ namespace pulsar
         void ClearVariants();
 
     private:
-        // Snapshot fed by the game thread (immutable plain data; no RCPtr).
+        // Snapshot fed by the game thread (immutable plain data; no ObjectPtr).
         // The shader config is NOT stored here; it comes from the shader's ShaderProxy.
         guid_t                             m_shaderGuid;
         std::shared_ptr<ShaderProxy>       m_shaderProxy;

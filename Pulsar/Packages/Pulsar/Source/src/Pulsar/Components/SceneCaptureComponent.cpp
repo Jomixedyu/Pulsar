@@ -9,7 +9,7 @@
 namespace pulsar
 {
 
-    static void BuildViewPipelineRenderData(const RCPtr<ViewPipelineSettings>& viewPipeline, ViewPipelineRenderData& outData)
+    static void BuildViewPipelineRenderData(const ObjectPtr<ViewPipelineSettings>& viewPipeline, ViewPipelineRenderData& outData)
     {
         if (viewPipeline)
         {
@@ -27,7 +27,7 @@ namespace pulsar
     {
     }
 
-    void SceneCaptureComponent::SetViewPipelineSettings(const RCPtr<ViewPipelineSettings>& value)
+    void SceneCaptureComponent::SetViewPipelineSettings(const ObjectPtr<ViewPipelineSettings>& value)
     {
         if (m_viewPipelineSettings == value)
             return;

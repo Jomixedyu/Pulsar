@@ -58,9 +58,9 @@ namespace pulsar
         uint64_t Id;
     };
 
-    class Graph : public AssetObject
+    class Graph : public ObjectBase
     {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Graph, AssetObject);
+        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Graph, ObjectBase);
 
     public:
         SPtr<GraphNode> NewNode(Type* type);

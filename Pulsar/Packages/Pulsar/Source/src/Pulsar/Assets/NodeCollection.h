@@ -11,14 +11,14 @@ namespace pulsar
     // 记录一个模板实例化条目，序列化进 NodeCollection
     struct TemplateInstanceInfo
     {
-        RCPtr<NodeCollection> Template;
+        ObjectPtr<NodeCollection> Template;
         array_list<ObjectPtr<Node>> RootNodes; // 该实例展开后的根节点（不序列化，运行时维护）
         // 未来可以加 overrides
     };
 
-    class NodeCollection : public AssetObject
+    class NodeCollection : public ObjectBase
     {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::NodeCollection, AssetObject)
+        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::NodeCollection, ObjectBase)
     public:
 
         ObjectPtr<SceneObject> FindSceneObject(guid_t sceneObjId) const;
@@ -37,10 +37,10 @@ namespace pulsar
         ObjectPtr<Node> FindNodeByPath(string_view name) const;
 
         // 返回本次展开的根节点列表
-        array_list<ObjectPtr<Node>> CombineFrom(RCPtr<NodeCollection> collection);
+        array_list<ObjectPtr<Node>> CombineFrom(ObjectPtr<NodeCollection> collection);
 
         // 添加模板实例（记录引用并立即展开节点）
-        void AddTemplateInstance(RCPtr<NodeCollection> tmpl);
+        void AddTemplateInstance(ObjectPtr<NodeCollection> tmpl);
 
         // 按索引移除模板实例（同时销毁所有实例化出的节点）
         void RemoveTemplateInstance(int index);
@@ -70,7 +70,7 @@ namespace pulsar
 
         const List_sp<ObjectHandle>& GetCollectionHandles() const { return m_collectionHandles; }
 
-        void OnCollectAssetDependencies(array_list<jxcorlib::guid_t> &deps) override;
+        void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
 
         // 运行时生命周期
         virtual void BeginScene(World* world);

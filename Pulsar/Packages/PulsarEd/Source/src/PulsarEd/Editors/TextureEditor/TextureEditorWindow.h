@@ -41,8 +41,8 @@ namespace pulsared
         bool m_enableChannelB{true};
         bool m_enableChannelA{true};
 
-        RCPtr<ViewPipelineSettings> m_previewPipeline;
-        RCPtr<Material> m_previewMaterial;
+        ObjectPtr<ViewPipelineSettings> m_previewPipeline;
+        ObjectPtr<Material> m_previewMaterial;
     };
 
     inline SPtr<EditorWindow> TextureEditor::OnCreateEditorWindow()

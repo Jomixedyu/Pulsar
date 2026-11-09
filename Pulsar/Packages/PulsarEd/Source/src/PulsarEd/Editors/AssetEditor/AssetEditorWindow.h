@@ -12,11 +12,11 @@ namespace pulsared
         CORELIB_DEF_TYPE(AssemblyObject_pulsared, pulsared::AssetEditorMenuContext, MenuContextBase);
 
     public:
-        explicit AssetEditorMenuContext(RCPtr<AssetObject> asset)
+        explicit AssetEditorMenuContext(ObjectPtr<ObjectBase> asset)
             : Asset(asset)
         {
         }
-        RCPtr<AssetObject> Asset;
+        ObjectPtr<ObjectBase> Asset;
     };
 
     class AssetEditorWindow : public EditorWindow
@@ -32,8 +32,8 @@ namespace pulsared
     public:
         virtual void OnDrawAssetEditor(float dt);
 
-        RCPtr<AssetObject> GetAssetObject() const { return m_assetObject; }
-        void SetAssetObject(RCPtr<AssetObject> asset)
+        ObjectPtr<ObjectBase> GetAssetObject() const { return m_assetObject; }
+        void SetAssetObject(ObjectPtr<ObjectBase> asset)
         {
             m_assetObject = asset;
             m_assetWindowDisplayName.clear();
@@ -49,7 +49,7 @@ namespace pulsared
         void OnBuildMenuContexts(SPtr<MenuContexts> ctxs) override;
         virtual void OnRefreshMenuContexts();
     protected:
-        RCPtr<AssetObject> m_assetObject;
+        ObjectPtr<ObjectBase> m_assetObject;
         string m_assetWindowDisplayName;
         MenuContexts_sp m_menuBarCtxs;
     };

@@ -53,7 +53,7 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // AnimationClip
     // -----------------------------------------------------------------------
-    RCPtr<AnimationClip> AnimationClip::StaticCreate(
+    ObjectPtr<AnimationClip> AnimationClip::StaticCreate(
         string_view name,
         float duration,
         float fps,

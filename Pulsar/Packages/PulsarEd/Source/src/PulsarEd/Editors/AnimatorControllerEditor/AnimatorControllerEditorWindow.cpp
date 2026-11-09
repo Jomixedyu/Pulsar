@@ -9,7 +9,7 @@ namespace pulsared
     static const char* kParamTypeNames[] = { "Bool", "Int", "Float", "Trigger" };
     static const char* kOpNames[]        = { "==", "!=", ">", "<", "Trigger" };
 
-    static bool DrawAssetPicker(const char* label, pulsar::RCPtr<pulsar::AssetObject>& outPtr, Type* assetType)
+    static bool DrawAssetPicker(const char* label, pulsar::ObjectPtr<pulsar::ObjectBase>& outPtr, Type* assetType)
     {
         char buf[128];
         snprintf(buf, sizeof(buf), "%s", outPtr ? outPtr->GetName().c_str() : "(None)");
@@ -30,7 +30,7 @@ namespace pulsared
                     {
                         if (ImGui::AcceptDragDropPayload(AssetObjectDragInfo::Name.data()))
                         {
-                            outPtr = cast<pulsar::AssetObject>(AssetDatabase::LoadAssetById(drag->AssetGuid));
+                            outPtr = cast<pulsar::ObjectBase>(AssetDatabase::LoadAssetById(drag->AssetGuid));
                             changed = true;
                         }
                     }
@@ -273,7 +273,7 @@ namespace pulsared
                 AssetDatabase::MarkDirty(m_assetObject);
 
             ImGui::Text("Clip:  (drag from Content Browser)");
-            pulsar::RCPtr<pulsar::AssetObject> clipAsset = cast<pulsar::AssetObject>(st.Clip);
+            pulsar::ObjectPtr<pulsar::ObjectBase> clipAsset = cast<pulsar::ObjectBase>(st.Clip);
             if (DrawAssetPicker("##clip", clipAsset, cltypeof<pulsar::AnimationClip>()))
             {
                 st.Clip = cast<pulsar::AnimationClip>(clipAsset);

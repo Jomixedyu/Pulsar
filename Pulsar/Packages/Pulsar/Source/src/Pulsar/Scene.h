@@ -30,7 +30,7 @@ namespace pulsar
         void OnAddNode(ObjectPtr<Node> node) override;
         void OnRemoveNode(ObjectPtr<Node> node) override;
 
-        static RCPtr<Scene> StaticCreate(string_view name);
+        static ObjectPtr<Scene> StaticCreate(string_view name);
 
         SceneRuntimeEnvironment* GetRuntimeEnvironment() override { return &m_runtimeEnvironment; }
         SceneSettings* GetSettings() { return m_settings.get(); }

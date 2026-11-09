@@ -26,16 +26,16 @@ namespace pulsar
         void PostEditChange(FieldInfo* info) override;
         void OnDrawGizmo(GizmoPainter* painter, bool selected) override;
 
-        void SetSkinnedMesh(const RCPtr<SkinnedMesh>& mesh);
-        RCPtr<SkinnedMesh> GetSkinnedMesh() const { return m_skinnedMesh; }
+        void SetSkinnedMesh(const ObjectPtr<SkinnedMesh>& mesh);
+        ObjectPtr<SkinnedMesh> GetSkinnedMesh() const { return m_skinnedMesh; }
 
         void SetRoot(SceneObjectPtr<TransformComponent> root);
         SceneObjectPtr<TransformComponent> GetRoot() const { return m_root; }
         const List_sp<SceneObjectPtr<TransformComponent>>& GetBones() const { return m_bones; }
 
-        RCPtr<Material> GetMaterial(int index) const;
-        void            SetMaterial(int index, RCPtr<Material> material);
-        size_t          AddMaterial(RCPtr<Material> material = nullptr);
+        ObjectPtr<Material> GetMaterial(int index) const;
+        void            SetMaterial(int index, ObjectPtr<Material> material);
+        size_t          AddMaterial(ObjectPtr<Material> material = nullptr);
         size_t          GetMaterialCount() const { return m_materialsSize; }
 
         // 每帧由 Animator 调用，更新骨骼矩阵到 GPU
@@ -54,10 +54,10 @@ namespace pulsar
         void OnMeshChanged();
         void OnMaterialChanged();
         void RebuildBoneReferences();
-        void GetDependenciesAsset(array_list<jxcorlib::guid_t> &deps) const override;
+        void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
     protected:
         CORELIB_REFL_DECL_FIELD(m_materials, new ListItemAttribute(cltypeof<Material>()));
-        List_sp<RCPtr<Material>> m_materials;
+        List_sp<ObjectPtr<Material>> m_materials;
 
         CORELIB_REFL_DECL_FIELD(m_priorities);
         List_sp<int32_t> m_priorities;
@@ -65,7 +65,7 @@ namespace pulsar
         size_t m_materialsSize = 0;
 
         CORELIB_REFL_DECL_FIELD(m_skinnedMesh);
-        RCPtr<SkinnedMesh> m_skinnedMesh;
+        ObjectPtr<SkinnedMesh> m_skinnedMesh;
 
         CORELIB_REFL_DECL_FIELD(m_root);
         SceneObjectPtr<TransformComponent> m_root;

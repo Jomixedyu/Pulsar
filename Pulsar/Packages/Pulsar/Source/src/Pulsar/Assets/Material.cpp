@@ -29,7 +29,7 @@ namespace pulsar
         DestroyGPUResource();
     }
 
-    RCPtr<Material> Material::StaticCreate(const RCPtr<Shader>& shader, string_view name)
+    ObjectPtr<Material> Material::StaticCreate(const ObjectPtr<Shader>& shader, string_view name)
     {
         auto material = NewAssetObject<Material>();
         material->SetName(name);
@@ -99,7 +99,7 @@ namespace pulsar
         // 收集 Sheet 中的纹理引用
         for (const auto& [name, value] : m_sheet.GetAllProperties())
         {
-            RCPtr<Texture> tex;
+            ObjectPtr<Texture> tex;
             if (m_sheet.GetTexture(name, tex) && tex)
             {
                 out.push_back(tex.GetHandle());
@@ -204,7 +204,7 @@ namespace pulsar
 
         if (s.IsReading())
         {
-            RCPtr<Shader> shader;
+            ObjectPtr<Shader> shader;
             if (ser::ArchiveField(s, "Shader", shader))
             {
                 SetShader(shader);
@@ -230,7 +230,7 @@ namespace pulsar
         m_isDirtyParameter = true;
     }
 
-    void Material::SetTexture(const index_string& name, const RCPtr<Texture>& value)
+    void Material::SetTexture(const index_string& name, const ObjectPtr<Texture>& value)
     {
         const auto propertyName = name.to_string();
         m_sheet.SetTexture(propertyName, value);
@@ -295,9 +295,9 @@ namespace pulsar
         return {};
     }
 
-    RCPtr<Texture> Material::GetTexture(const index_string& name)
+    ObjectPtr<Texture> Material::GetTexture(const index_string& name)
     {
-        RCPtr<Texture> tex;
+        ObjectPtr<Texture> tex;
         if (m_sheet.GetTexture(name.to_string(), tex))
             return tex;
         return {};
@@ -390,7 +390,7 @@ namespace pulsar
         }
     }
 
-    RCPtr<Shader> Material::GetShader() const
+    ObjectPtr<Shader> Material::GetShader() const
     {
         return m_shader;
     }
@@ -454,7 +454,7 @@ namespace pulsar
         m_renderData = ShaderPropertySync::BuildRenderData(m_sheet);
     }
 
-    void Material::SetShader(RCPtr<Shader> value)
+    void Material::SetShader(ObjectPtr<Shader> value)
     {
         m_shader = std::move(value);
 
@@ -482,10 +482,10 @@ namespace pulsar
             EnqueueProxyShaderUpdate();
     }
 
-    void Material::OnCollectAssetDependencies(array_list<guid_t>& deps)
+    void Material::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
-        base::OnCollectAssetDependencies(deps);
-        deps.push_back(m_shader.GetGuid());
+        base::CollectObjectReferences(references);
+        if (m_shader) references.push_back(m_shader.GetHandle());
 
         // 收集参数中的纹理引用
         for (const auto& [name, value] : m_sheet.GetAllProperties())
@@ -493,9 +493,10 @@ namespace pulsar
             if (value.GetType() == ShaderPropertyType::Texture2D ||
                 value.GetType() == ShaderPropertyType::TextureCube)
             {
-                if (auto tex = value.AsTexture2D())
+                auto texture = value.AsTexture2D();
+                if (texture)
                 {
-                    deps.push_back(tex->GetAssetGuid());
+                    references.push_back(texture.GetHandle());
                 }
             }
         }

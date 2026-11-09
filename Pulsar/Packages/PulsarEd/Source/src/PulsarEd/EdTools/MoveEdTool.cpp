@@ -51,7 +51,7 @@ namespace pulsared
             node->GetTransform()->SetWorldPosition(matrix[3].xyz());
             if (auto focusScene = m_world->GetFocusScene())
             {
-                if (auto asset = cast<AssetObject>(focusScene))
+                if (auto asset = cast<ObjectBase>(focusScene))
                 {
                     AssetDatabase::MarkDirty(asset);
                 }

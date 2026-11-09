@@ -29,7 +29,7 @@ namespace pulsared
 
     static auto& _DirtyObjects()
     {
-        static std::unordered_set<RCPtr<AssetObject>> set;
+        static std::unordered_set<ObjectPtr<ObjectBase>> set;
         return set;
     }
 
@@ -107,14 +107,14 @@ namespace pulsared
         return { physicMeta, physicAsset, physicBinary };
     }
 
-    RCPtr<AssetObject> AssetDatabase::LoadAssetAtPath(string_view path)
+    ObjectPtr<ObjectBase> AssetDatabase::LoadAssetAtPath(string_view path)
     {
         std::lock_guard lock(_AssetFileMutex());
         // string pathStr{path};
 
         if(auto id = GetGuidByPath(path))
         {
-            if(auto obj = RuntimeAssetManager::GetLoadedAssetByGuid<AssetObject>(id))
+            if(auto obj = RuntimeAssetManager::GetLoadedAssetByGuid<ObjectBase>(id))
             {
                 return obj;
             }
@@ -139,7 +139,7 @@ namespace pulsared
         }
 
         // load dependencies
-        array_list<RCPtr<AssetObject>> dependencies;
+        array_list<ObjectPtr<ObjectBase>> dependencies;
         if (meta->Dependencies)
         {
             for(auto& depend : *meta->Dependencies)
@@ -152,7 +152,7 @@ namespace pulsared
         }
 
         // load asset
-        auto assetObj = cast<AssetObject>(InternalNewAssetObject(type, meta->Guid));
+        auto assetObj = cast<ObjectBase>(InternalNewAssetObject(type, meta->Guid));
         assetObj->SetName(node->AssetName);
         {
             auto assetPath = node->PhysicsPath;
@@ -169,7 +169,7 @@ namespace pulsared
         return assetObj;
     }
 
-    RCPtr<AssetObject> AssetDatabase::LoadAssetById(guid_t id)
+    ObjectPtr<ObjectBase> AssetDatabase::LoadAssetById(guid_t id)
     {
         for (auto& [packageName, registry] : _AssetRegistry)
         {
@@ -202,7 +202,7 @@ namespace pulsared
 
         return {};
     }
-    string AssetDatabase::GetPathByAsset(const RCPtrBase& asset)
+    string AssetDatabase::GetPathByAsset(const ObjectPtrBase& asset)
     {
         if (asset)
         {
@@ -234,7 +234,7 @@ namespace pulsared
     }
 
 
-    void AssetDatabase::ResolveDirty(const RCPtr<AssetObject>& asset) noexcept
+    void AssetDatabase::ResolveDirty(const ObjectPtr<ObjectBase>& asset) noexcept
     {
         auto& set = _DirtyObjects();
         auto it = set.find(asset);
@@ -244,7 +244,7 @@ namespace pulsared
         }
     }
 
-    bool AssetDatabase::ExistsAsset(const RCPtr<AssetObject>& asset)
+    bool AssetDatabase::ExistsAsset(const ObjectPtr<ObjectBase>& asset)
     {
         return !GetPathByAsset(asset).empty();
     }
@@ -259,7 +259,7 @@ namespace pulsared
         ResolveDirty(asset);
     }
 
-    void AssetDatabase::Save(const RCPtr<AssetObject>& asset)
+    void AssetDatabase::Save(const ObjectPtr<ObjectBase>& asset)
     {
         if (!asset || !IsDirty(asset)) return;
         if (!OnRequestSaveAsset.IsValidReturnInvoke(asset)) return;
@@ -379,7 +379,7 @@ namespace pulsared
 
         auto attr = assetType->GetAttribute<CreateAssetAttribute>(false);
 
-        RCPtr<AssetObject> asset;
+        ObjectPtr<ObjectBase> asset;
         if (attr && attr->GetInstantiatePath())
         {
             auto _asset = LoadAssetAtPath(attr->GetInstantiatePath());
@@ -388,7 +388,7 @@ namespace pulsared
         }
         else
         {
-            auto newAsset = NewAssetObject<AssetObject>(assetType);
+            auto newAsset = NewAssetObject<ObjectBase>(assetType);
             newAsset->SetName(assetName);
 
             asset = newAsset;
@@ -400,7 +400,7 @@ namespace pulsared
     static void _WriteAssetToDisk(
         const std::shared_ptr<AssetFileNode>& root,
         string_view path,
-        RCPtr<AssetObject> asset)
+        ObjectPtr<ObjectBase> asset)
     {
         const auto newAsset = root->PrepareChildFile(path, ".pmeta");
         newAsset->AssetMeta = mksptr(new AssetMetaData);
@@ -416,7 +416,7 @@ namespace pulsared
         // FileUtil::WriteAllText(newAsset->PhysicsPath, json);
     }
 
-    bool AssetDatabase::CreateAsset(const RCPtr<AssetObject>& asset, string_view path)
+    bool AssetDatabase::CreateAsset(const ObjectPtr<ObjectBase>& asset, string_view path)
     {
         if (ExistsAsset(asset))
         {
@@ -665,13 +665,13 @@ namespace pulsared
         return _RenameAsset(srcAsset, dstAsset);
     }
 
-    void AssetDatabase::MarkDirty(const RCPtr<AssetObject>& asset) noexcept
+    void AssetDatabase::MarkDirty(const ObjectPtr<ObjectBase>& asset) noexcept
     {
         auto& set = _DirtyObjects();
         set.insert(asset);
     }
 
-    bool AssetDatabase::IsDirty(const RCPtr<AssetObject>& asset) noexcept
+    bool AssetDatabase::IsDirty(const ObjectPtr<ObjectBase>& asset) noexcept
     {
         auto& set = _DirtyObjects();
         auto isDirty = set.contains(asset);
@@ -698,9 +698,9 @@ namespace pulsared
     }
     static void _OnPostEditChanged(ObjectBase* object)
     {
-        if (auto asset = ptr_cast<AssetObject>(object))
+        if (auto asset = ptr_cast<ObjectBase>(object))
         {
-            AssetDatabase::MarkDirty(RCPtr<AssetObject>::UnsafeCreate(asset->GetObjectHandle()));
+            AssetDatabase::MarkDirty(ObjectPtr<ObjectBase>::UnsafeCreate(asset->GetObjectHandle()));
         }
     }
     void AssetDatabase::Initialize()

@@ -47,7 +47,7 @@ namespace pulsar
         bool     GizmoPassEnabled = false;
         ViewPipelineRenderData ViewPipeline;
 
-        // Render target resolved to gfx resources on the game thread (no RCPtr).
+        // Render target resolved to gfx resources on the game thread (no ObjectPtr).
         RenderTargetSnapshot RenderTarget;
 
         // Post-process settings blended for this view's camera position, snapshotted on

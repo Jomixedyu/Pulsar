@@ -43,7 +43,7 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // AnimatorController
     // -----------------------------------------------------------------------
-    RCPtr<AnimatorController> AnimatorController::StaticCreate(string_view name)
+    ObjectPtr<AnimatorController> AnimatorController::StaticCreate(string_view name)
     {
         auto self = NewAssetObject<AnimatorController>();
         self->SetIndexName(name);
@@ -121,10 +121,11 @@ namespace pulsar
             m_defaultState = m_states.front().Name;
     }
 
-    void AnimatorController::OnCollectAssetDependencies(array_list<jxcorlib::guid_t>& deps)
+    void AnimatorController::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
-        for (auto& st : m_states)
-            if (st.Clip) deps.push_back(st.Clip->GetAssetGuid());
+        base::CollectObjectReferences(references);
+        for (auto& state : m_states)
+            if (state.Clip) references.push_back(state.Clip.GetHandle());
     }
 
 } // namespace pulsar

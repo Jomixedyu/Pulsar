@@ -73,9 +73,6 @@ namespace pulsar
         // serializers. Reflection-driven data assets call ObjectBase::Serialize.
         void Serialize(ser::Archive& s) override {}
 
-        virtual void OnCollectAssetDependencies(array_list<guid_t>& deps)
-        {
-        }
 
 
     protected:

@@ -278,7 +278,7 @@ namespace pulsared
         const array_list<string>& materialNames,
         FBXImporterSettings* settings,
         const string& meshFolder,
-        array_list<RCPtr<AssetObject>>& importedAssets,
+        array_list<ObjectPtr<ObjectBase>>& importedAssets,
         auto&& setMaterialFn)
     {
         const auto policy = settings->MaterialPolicy;
@@ -289,7 +289,7 @@ namespace pulsared
         {
             const string& matName = (i < materialNames.size()) ? materialNames[i] : string();
 
-            RCPtr<Material> foundMaterial;
+            ObjectPtr<Material> foundMaterial;
 
             if (policy == MatchPolicy::Match || policy == MatchPolicy::MatchOrCreate)
             {
@@ -361,12 +361,12 @@ namespace pulsared
     static void ProcessNode(
         FbxNode* fbxNode,
         ObjectPtr<Node> parentNode,
-        RCPtr<Prefab> pscene,
+        ObjectPtr<Prefab> pscene,
         FBXImporterSettings* settings,
         bool inverseCoordsystem,
         const string& meshFolder,
-        array_list<RCPtr<AssetObject>>& importedAssets,
-        RCPtr<Skeleton> skeleton
+        array_list<ObjectPtr<ObjectBase>>& importedAssets,
+        ObjectPtr<Skeleton> skeleton
         )
     {
         auto newNodeName = fbxNode->GetName();
@@ -421,7 +421,7 @@ namespace pulsared
                 renderer->SetSkinnedMesh(skinnedMesh);
                 // root 将在所有节点创建完成后统一绑定
                 ApplyMaterialPolicyImpl(skinnedMesh->GetMaterialCount(), skinnedMesh->GetMaterialNames(), settings, meshFolder, importedAssets,
-                    [renderer](int idx, RCPtr<Material> mat) { renderer->SetMaterial(idx, mat); });
+                    [renderer](int idx, ObjectPtr<Material> mat) { renderer->SetMaterial(idx, mat); });
                 importedAssets.push_back(skinnedMesh);
             }
         }
@@ -433,7 +433,7 @@ namespace pulsared
             auto renderer = newNode->AddComponent<StaticMeshRendererComponent>();
             renderer->SetStaticMesh(staticMesh);
             ApplyMaterialPolicyImpl(staticMesh->GetMaterialCount(), staticMesh->GetMaterialNames(), settings, meshFolder, importedAssets,
-                [renderer](int idx, RCPtr<Material> mat) { renderer->SetMaterial(idx, mat); });
+                [renderer](int idx, ObjectPtr<Material> mat) { renderer->SetMaterial(idx, mat); });
             importedAssets.push_back(staticMesh);
         }
 
@@ -469,7 +469,7 @@ namespace pulsared
         Logger::Log("========== End Comparison ==========");
     }
 
-    array_list<RCPtr<AssetObject>> FBXImporter::Import(AssetImporterSettings* settings)
+    array_list<ObjectPtr<ObjectBase>> FBXImporter::Import(AssetImporterSettings* settings)
     {
         FBXImporterSettings* fbxsetting = static_cast<FBXImporterSettings*>(settings);
 
@@ -477,7 +477,7 @@ namespace pulsared
         FbxManager* fbxManager;
         FbxScene* fbxScene;
 
-        array_list<RCPtr<AssetObject>> importedAssets;
+        array_list<ObjectPtr<ObjectBase>> importedAssets;
 
         InitializeSdkObjects(fbxManager, fbxScene);
 
@@ -489,7 +489,7 @@ namespace pulsared
 
             // 在 ConvertScene 之前提取一次骨骼数据用于对比
             const auto filename = PathUtil::GetFilenameWithoutExt(importFile.filename().string());
-            RCPtr<Skeleton> preConvertSkeleton = ProcessSkeleton(fbxScene, filename + "Skeleton_Pre", false);
+            ObjectPtr<Skeleton> preConvertSkeleton = ProcessSkeleton(fbxScene, filename + "Skeleton_Pre", false);
 
             if (fbxsetting->ConvertAxisSystem)
             {
@@ -550,8 +550,8 @@ namespace pulsared
             const auto rootCount = fbxRootNode->GetChildCount();
 
             // 提取 Skeleton 资产（如果场景中有骨骼）
-            RCPtr<Skeleton> skeleton;
-            RCPtr<Skeleton> postConvertSkeleton = ProcessSkeleton(fbxScene, filename + "Skeleton_Post", false);
+            ObjectPtr<Skeleton> skeleton;
+            ObjectPtr<Skeleton> postConvertSkeleton = ProcessSkeleton(fbxScene, filename + "Skeleton_Post", false);
             if (skeleton = ProcessSkeleton(fbxScene, filename + "Skeleton", inverseCoordSystem))
             {
                 const auto skeletonPath = AssetDatabase::GetUniquePath(targetMeshFolder + "/" + skeleton->GetName());
