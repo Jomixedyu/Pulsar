@@ -1,6 +1,7 @@
 #include <CoreLib/Guid.h>
 #include "ObjectBase.h"
 #include "ObjectSerialization.h"
+#include "Asset.h"
 #include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 #include <CoreLib/Reflection.h>
 #include <map>

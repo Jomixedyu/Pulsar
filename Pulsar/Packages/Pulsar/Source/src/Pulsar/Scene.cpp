@@ -1,6 +1,7 @@
 #include "Components/ConstDataComponent.h"
 
 #include <CoreLib.Serialization/DataSerializer.h>
+#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 #include <Pulsar/Node.h>
 #include <Pulsar/Scene.h>
 #include <ranges>

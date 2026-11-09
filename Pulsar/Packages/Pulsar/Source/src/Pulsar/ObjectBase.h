@@ -16,6 +16,7 @@ namespace jxcorlib::ser { class Archive; }
 #include <CoreLib/IndexString.h>
 #include <CoreLib/sser.hpp>
 #include "Assembly.h"
+#include <CoreLib.Serialization/Archive.h>
 
 #define WITH_EDITOR
 

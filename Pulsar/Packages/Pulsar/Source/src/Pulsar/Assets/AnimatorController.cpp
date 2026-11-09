@@ -1,5 +1,5 @@
 #include "Assets/AnimatorController.h"
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 
 namespace pulsar
 {

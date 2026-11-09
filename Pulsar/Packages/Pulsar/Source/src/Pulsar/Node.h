@@ -8,7 +8,7 @@
 #include <Pulsar/ObjectBase.h>
 #include <Pulsar/SceneObject.h>
 #include <Pulsar/ObjectSerialization.h>
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <Pulsar/Components/Component.h>
 #include <Pulsar/Components/TransformComponent.h>
 #include <Pulsar/Ticker.h>

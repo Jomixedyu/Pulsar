@@ -1,3 +1,4 @@
+#include <sstream>
 #include "Assets/SkinnedMesh.h"
 
 #include <CoreLib.Serialization/ReadWriteArchiveValue.h>
@@ -6,7 +7,7 @@
 #include <Pulsar/Rendering/RenderThread.h>
 
 #include "EngineMath.h"
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 
 namespace pulsar
 {

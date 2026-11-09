@@ -4,7 +4,7 @@
 
 #include <PulsarEd/AssetDatabase.h>
 #include <Pulsar/Assets/Shader.h>
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <Pulsar/ObjectBase.h>
 #include <Pulsar/Logger.h>
 #include <CoreLib/File.h>

@@ -1,5 +1,5 @@
 #pragma once
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <Pulsar/SceneObject.h>
 #include <Pulsar/Ticker.h>
 #include <Pulsar/SceneEnvironment.h>

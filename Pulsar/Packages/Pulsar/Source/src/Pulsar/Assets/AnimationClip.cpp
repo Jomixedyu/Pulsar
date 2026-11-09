@@ -1,7 +1,8 @@
+#include <sstream>
 #include "Assets/AnimationClip.h"
 #include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 #include "EngineMath.h"
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 
 namespace pulsar
 {

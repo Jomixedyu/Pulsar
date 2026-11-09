@@ -1,3 +1,4 @@
+#include <fstream>
 #include <Pulsar/Logger.h>
 #include <iostream>
 #include <ctime>

@@ -2,7 +2,7 @@
 
 #include "Texture2DBase.h"
 #include <Pulsar/IGPUResource.h>
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <gfx/GFXTexture.h>
 
 namespace pulsar::rendering

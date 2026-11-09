@@ -498,5 +498,4 @@ namespace pulsar
         }
         return nullptr;
     }
-
 } // namespace pulsar

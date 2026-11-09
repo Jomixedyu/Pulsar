@@ -1,3 +1,4 @@
+#include <sstream>
 #include "Assets/StaticMesh.h"
 
 #include <CoreLib.Serialization/ReadWriteArchiveValue.h>

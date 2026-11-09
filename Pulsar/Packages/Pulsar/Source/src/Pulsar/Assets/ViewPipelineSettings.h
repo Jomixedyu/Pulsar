@@ -1,5 +1,5 @@
 #pragma once
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <Pulsar/Rendering/RenderGraph/Features/RenderFeatureSettings.h>
 #include <Pulsar/Rendering/RenderGraph/Pipelines/ViewPipelineRenderData.h>
 

@@ -1,6 +1,6 @@
 #pragma once
 #include <string>
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 
 namespace pulsar
 {

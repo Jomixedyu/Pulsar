@@ -1,6 +1,6 @@
 #pragma once
 #include "Editors/EditorWindow.h"
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <PulsarEd/Utils/AssetEditorManager.h>
 #include "AssetDatabase.h"
 #include <Pulsar/AssetManager.h>

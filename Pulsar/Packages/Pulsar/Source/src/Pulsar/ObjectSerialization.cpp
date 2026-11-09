@@ -1,13 +1,10 @@
 #include "ObjectSerialization.h"
 #include "Application.h"
-#include "AssetObject.h"
-#include "SceneObject.h"
+#include "Asset.h"
 
 #include <CoreLib.Serialization/BlobManager.h>
-#include <CoreLib/Reflection.h>
 
 #include <cassert>
-#include <unordered_set>
 
 namespace pulsar
 {

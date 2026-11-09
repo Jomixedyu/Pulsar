@@ -2,7 +2,7 @@
 #include <CoreLib.Serialization/ReadWriteArchiveValue.h>
 
 
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <Pulsar/Components/Component.h>
 #include <Pulsar/Node.h>
 #include <Pulsar/Rendering/RenderObjectProxy.h>
@@ -17,7 +17,6 @@ namespace pulsar
     {
         ser::ReadWriteArchiveValue(s, *this);
     }
-
 
     ObjectPtr<Component> Component::GetMasterComponent() const
     {

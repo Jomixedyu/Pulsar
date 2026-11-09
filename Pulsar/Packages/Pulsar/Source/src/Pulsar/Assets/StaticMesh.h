@@ -2,7 +2,7 @@
 
 #include "Mesh.h"
 #include <Pulsar/IGPUResource.h>
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <Pulsar/Assets/Material.h>
 #include "Pulsar/Rendering/PrimitiveStruct.h"
 

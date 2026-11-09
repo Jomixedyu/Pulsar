@@ -1,6 +1,6 @@
 #pragma once
 #include <PulsarEd/Assembly.h>
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <PulsarEd/Editors/EditorRegistry.h>
 
 #define DEFINE_ASSET_EDITOR(TYPE) static inline struct __asset_editor { __asset_editor() \

@@ -2,7 +2,7 @@
 
 #include "Pulsar/BuiltinAsset.h"
 
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <Pulsar/IGPUResource.h>
 #include <Pulsar/Rendering/ShaderConfig.h>
 

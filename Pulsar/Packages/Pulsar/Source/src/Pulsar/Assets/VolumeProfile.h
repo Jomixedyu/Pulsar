@@ -1,5 +1,5 @@
 #pragma once
-#include "Pulsar/AssetObject.h"
+#include "Pulsar/Asset.h"
 #include "Pulsar/Assets/VolumeSettings.h"
 #include "Pulsar/Assets/TonemappingSettings.h"
 #include "Pulsar/Assets/DisplayEncodingSettings.h"

@@ -4,7 +4,7 @@
 #include "Common/PersistentTexturePool.h"
 #include "Common/ThumbnailCache.h"
 #include "Workspace.h"
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <filesystem>
 
 CORELIB_DECL_LIST(pulsared::string);

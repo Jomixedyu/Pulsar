@@ -5,7 +5,7 @@
 #include <Pulsar/Rendering/ShaderPropertyRenderData.h>
 #include <Pulsar/Rendering/ShaderProgramInstance.h>
 #include <Pulsar/Rendering/MaterialProxy.h>
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <Pulsar/Assets/Shader.h>
 #include <Pulsar/Assets/Texture.h>
 #include <Pulsar/Rendering/ObjectPropertyOverride.h>

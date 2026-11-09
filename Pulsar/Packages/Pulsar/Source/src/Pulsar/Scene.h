@@ -2,7 +2,7 @@
 
 #include "Prefab.h"
 
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <Pulsar/Assets/CubeMap.h>
 #include <Pulsar/Assets/NodeCollection.h>
 #include <Pulsar/Node.h>

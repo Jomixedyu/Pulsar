@@ -1,6 +1,6 @@
 #pragma once
 #include "Common/PersistentTexturePool.h"
-#include <Pulsar/AssetObject.h>
+#include <Pulsar/Asset.h>
 #include <unordered_set>
 #include <vector>
 
