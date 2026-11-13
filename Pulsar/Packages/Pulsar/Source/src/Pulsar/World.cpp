@@ -381,7 +381,7 @@ namespace pulsar
     {
         // Dedup is guaranteed by RenderComponent::m_renderStateDirty (set before this
         // is called), so a plain push_back never produces duplicates.
-        m_dirtyRenderComponents.push_back(ObjectPtr<RenderComponent>::UnsafeCreate(comp->GetObjectHandle()));
+        m_dirtyRenderComponents.push_back(ObjectPtr<RenderComponent>::FromHandle(comp->GetObjectHandle()));
     }
 
 

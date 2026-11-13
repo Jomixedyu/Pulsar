@@ -10,7 +10,7 @@ namespace pulsar
 
     ObjectPtr<SpriteAtlas> SpriteAtlas::StaticCreate(index_string name, ObjectPtr<Texture2D> tex, Vector2f uv0, Vector2f uv1)
     {
-        auto ptr = NewAssetObject<ThisClass>();
+        auto ptr = NewAsset<ThisClass>();
 
         ptr->SetIndexName(name);
         ptr->m_texture = std::move(tex);

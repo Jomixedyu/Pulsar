@@ -13,13 +13,13 @@ namespace pulsar
 
         void SceneObjectConstruct(guid_t guid = {});
 
-        guid_t GetSceneObjectGuid() const { return m_sceneObjectGuid; }
+        AssetLocalId GetAssetLocalId() const { return m_assetLocalId; }
 
 
 
         virtual NodeCollection* GetOwnerNodeCollection() const = 0;
     protected:
-        guid_t m_sceneObjectGuid;
+        AssetLocalId m_assetLocalId;
         guid_t m_sourceGuidInTemplate; // 在模板（prefab）里对应的源对象 GUID，为空表示不是实例化对象
     public:
         const guid_t& GetSourceGuidInTemplate() const { return m_sourceGuidInTemplate; }
@@ -33,7 +33,7 @@ namespace pulsar
     {
         SPtr<ManagedPointer> ManagedPtr;
         guid_t CollectionGuid;
-        guid_t SceneObjectGuid;
+        AssetLocalId LocalId;
 
         SceneObjectPtrBase() = default;
         SceneObjectPtrBase(const SceneObjectPtrBase&) = default;
@@ -80,14 +80,14 @@ namespace pulsar
         {
             ManagedPtr = nullptr;
             CollectionGuid = {};
-            SceneObjectGuid = {};
+            LocalId = {};
         }
         operator bool() const
         {
             return IsValid();
         }
 
-        static SceneObjectPtrBase UnsafeCreate(ObjectHandle handle)
+        static SceneObjectPtrBase FromHandle(ObjectHandle handle)
         {
             return SceneObjectPtrBase{ handle };
         }
@@ -121,7 +121,7 @@ namespace pulsar
         operator ObjectPtr<T>() const noexcept
         {
             if (auto* ptr = GetPtr())
-                return ObjectPtr<T>::UnsafeCreate(ptr->GetObjectHandle());
+                return ObjectPtr<T>::FromHandle(ptr->GetObjectHandle());
             return {};
         }
 
@@ -156,14 +156,14 @@ namespace pulsar
         {
             ManagedPtr = o.ManagedPtr;
             CollectionGuid = o.CollectionGuid;
-            SceneObjectGuid = o.SceneObjectGuid;
+            LocalId = o.LocalId;
             return *this;
         }
 
         SceneObjectPtr<T>& operator=(const SceneObjectPtr<T>&) = default;
 
 
-        static SceneObjectPtr<T> UnsafeCreate(ObjectHandle h)
+        static SceneObjectPtr<T> FromHandle(ObjectHandle h)
         {
             SceneObjectPtr<T> obj;
             obj.ManagedPtr = RuntimeObjectManager::GetPointer(h);
@@ -179,7 +179,7 @@ namespace pulsar
         {
             if (auto casted = ptr_cast<T>(ptr))
             {
-                return SceneObjectPtr<T>::UnsafeCreate(ptr->GetObjectHandle());
+                return SceneObjectPtr<T>::FromHandle(ptr->GetObjectHandle());
             }
         }
         return {};

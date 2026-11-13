@@ -7,7 +7,7 @@ namespace pulsar
 
     ObjectPtr<Prefab> Prefab::StaticCreate(string_view name)
     {
-        auto self = NewAssetObject<Prefab>();
+        auto self = NewAsset<Prefab>();
         self->SetName(name);
 
         return self;

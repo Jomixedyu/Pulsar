@@ -33,7 +33,7 @@ namespace pulsar
                     {
                         TypeHandle typeHandle{ component->GetType() };
                         ser::ArchiveField(item, "$type", typeHandle);
-                        std::string idStr = component->GetSceneObjectGuid().to_string();
+                        std::string idStr = component->GetAssetLocalId().to_string();
                         ser::ArchiveField(item, "Id", idStr);
                         component->Serialize(item);   // fields inline at the component element
                     }
@@ -68,7 +68,7 @@ namespace pulsar
                             typeHandle.Value->IsSubclassOf(Component::StaticType()))
                         {
                             auto comp = ConstructComponent(typeHandle.Value, guid_t::parse(idStr));
-                            GetOwnerNodeCollection()->RegisterSceneObject(comp->GetSceneObjectGuid(), comp);
+                            GetOwnerNodeCollection()->RegisterSceneObject(comp->GetAssetLocalId(), comp);
                         }
                     }
                 }
@@ -85,7 +85,7 @@ namespace pulsar
         for (auto& srcComp : src->GetAllComponentArray())
         {
             auto newComp = ConstructComponent(srcComp->GetType());
-            objectTable->emplace(srcComp->GetSceneObjectGuid(), newComp);
+            objectTable->emplace(srcComp->GetAssetLocalId(), newComp);
         }
     }
 
@@ -129,7 +129,7 @@ namespace pulsar
                         Component* target = nullptr;
                         for (auto& component : *m_components)
                         {
-                            if (component->GetSceneObjectGuid() == guid)
+                            if (component->GetAssetLocalId() == guid)
                             {
                                 target = component.GetPtr();
                                 break;
@@ -353,7 +353,7 @@ namespace pulsar
         SPtr<Component> newComponent = sptr_cast<Component>(obj);
         newComponent->SceneObjectConstruct(guid);
 
-        ObjectPtr<Component> component = ObjectPtr<Component>::UnsafeCreate(newComponent->GetObjectHandle());
+        ObjectPtr<Component> component = ObjectPtr<Component>::FromHandle(newComponent->GetObjectHandle());
 
         // init
         component->m_ownerNode = self_ptr();

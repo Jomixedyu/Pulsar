@@ -144,7 +144,7 @@ namespace pulsar
         array_list<StaticMeshSection>&& vertData,
         array_list<string>&& materialNames)
     {
-        auto self = NewAssetObject<StaticMesh>();
+        auto self = NewAsset<StaticMesh>();
         self->SetIndexName(name);
         self->m_sections = std::move(vertData);
         self->m_materialNames = std::move(materialNames);

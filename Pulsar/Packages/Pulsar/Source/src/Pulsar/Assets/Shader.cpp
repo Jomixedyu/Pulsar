@@ -18,7 +18,7 @@ namespace pulsar
 
     ObjectPtr<Shader> Shader::StaticCreate(string_view name)
     {
-        auto self = NewAssetObject<Shader>();
+        auto self = NewAsset<Shader>();
         self->SetName(name);
 
         return self;

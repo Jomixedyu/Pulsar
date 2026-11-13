@@ -241,7 +241,7 @@ namespace pulsared
             auto volComp = ppVolume->AddComponent<VolumeComponent>();
             volComp->SetIsGlobal(true);
 
-            auto profile = NewAssetObject<VolumeProfile>();
+            auto profile = NewAsset<VolumeProfile>();
             profile->GetEffects()->push_back(mksptr(new TonemappingSettings()));
             profile->GetEffects()->push_back(mksptr(new DisplayEncodingSettings()));
             volComp->SetProfile(profile);
@@ -322,7 +322,7 @@ namespace pulsared
         if (rgba.empty() || width <= 0 || height <= 0)
             return {};
 
-        auto tex = pulsar::NewAssetObject<pulsar::Texture2D>();
+        auto tex = pulsar::NewAsset<pulsar::Texture2D>();
         tex->FromNativeData(rgba.data(), rgba.size(), false, width, height, 4);
         tex->SetCompressedFormat(pulsar::TextureCompressionFormat::BitmapRGBA8);
         return tex;

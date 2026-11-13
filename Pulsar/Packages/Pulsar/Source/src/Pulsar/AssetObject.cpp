@@ -52,7 +52,7 @@ namespace pulsar
     }
     RCPtrBase RuntimeAssetManager::GetLoadedAssetByGuid(guid_t id)
     {
-        RCPtrBase ptr = RCPtrBase::UnsafeCreate(GetLoadedAssetHandleByGuid(id));
+        RCPtrBase ptr = RCPtrBase::FromHandle(GetLoadedAssetHandleByGuid(id));
         return ptr;
     }
 
@@ -113,7 +113,7 @@ namespace pulsar
 
         const auto& readRoot = root;
         auto read = CreateObjectArchive(readRoot);
-        auto newAsset = NewAssetObject(asset->GetType());
+        auto newAsset = NewAsset(asset->GetType());
         if (auto sourceCollection = cast<NodeCollection>(asset))
         {
             auto targetCollection = cast<NodeCollection>(newAsset);
@@ -149,7 +149,7 @@ namespace pulsar
         if (obj)
         {
             obj->AssetConstruct(assetGuid);
-            RCPtrBase rc = RCPtrBase::UnsafeCreate(obj->GetObjectHandle());
+            RCPtrBase rc = RCPtrBase::FromHandle(obj->GetObjectHandle());
             return rc;
         }
         return nullptr;

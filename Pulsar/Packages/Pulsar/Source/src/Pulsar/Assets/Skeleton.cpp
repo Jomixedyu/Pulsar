@@ -9,7 +9,7 @@ namespace pulsar
     // -----------------------------------------------------------------------
     ObjectPtr<Skeleton> Skeleton::StaticCreate(string_view name, array_list<BoneInfo>&& bones, int32_t rootBoneIndex)
     {
-        auto self = NewAssetObject<Skeleton>();
+        auto self = NewAsset<Skeleton>();
         self->SetIndexName(name);
         self->m_bones = std::move(bones);
         self->m_rootBoneIndex = rootBoneIndex;

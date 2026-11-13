@@ -45,7 +45,7 @@ namespace pulsar
     // -----------------------------------------------------------------------
     ObjectPtr<AnimatorController> AnimatorController::StaticCreate(string_view name)
     {
-        auto self = NewAssetObject<AnimatorController>();
+        auto self = NewAsset<AnimatorController>();
         self->SetIndexName(name);
         return self;
     }

@@ -31,7 +31,7 @@ namespace pulsar
 
     ObjectPtr<Material> Material::StaticCreate(const ObjectPtr<Shader>& shader, string_view name)
     {
-        auto material = NewAssetObject<Material>();
+        auto material = NewAsset<Material>();
         material->SetName(name);
         auto s = shader;
         if (!s)

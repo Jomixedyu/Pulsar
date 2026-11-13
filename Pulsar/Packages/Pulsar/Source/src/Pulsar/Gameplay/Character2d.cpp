@@ -54,7 +54,7 @@ namespace pulsar
                     maxMove = std::min(0.0f, maxMove + effectiveSkinWidth);
                 actualMotion.y = maxMove;
 
-                auto comp = ObjectPtr<RigidBodyDynamics2DComponent>::UnsafeCreate(result.hitObject).GetPtr();
+                auto comp = ObjectPtr<RigidBodyDynamics2DComponent>::FromHandle(result.hitObject).GetPtr();
                 auto hitNode = comp ? comp->GetNode() : nullptr;
                 OnControllerColliderHit.Invoke(Collision2D{ hitNode });
             }
@@ -109,7 +109,7 @@ namespace pulsar
                     actualMotion.x = maxMove;
                     pos.x += maxMove;
 
-                    auto comp = ObjectPtr<RigidBodyDynamics2DComponent>::UnsafeCreate(result.hitObject).GetPtr();
+                    auto comp = ObjectPtr<RigidBodyDynamics2DComponent>::FromHandle(result.hitObject).GetPtr();
                     auto hitNode = comp ? comp->GetNode() : nullptr;
                     OnControllerColliderHit.Invoke(Collision2D{ hitNode });
                 }
@@ -160,7 +160,7 @@ namespace pulsar
                 if (!wasGrounded)
                 {
                     m_isGrounded = true;
-                    auto comp = ObjectPtr<RigidBodyDynamics2DComponent>::UnsafeCreate(result.hitObject).GetPtr();
+                    auto comp = ObjectPtr<RigidBodyDynamics2DComponent>::FromHandle(result.hitObject).GetPtr();
                     m_groundNode = comp ? comp->GetNode() : nullptr;
                     OnCollisionEnter.Invoke(Collision2D{ m_groundNode });
                 }

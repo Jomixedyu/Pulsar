@@ -194,7 +194,7 @@ namespace pulsar
         array_list<SkinnedMeshSection>&& sections,
         array_list<string>&&             materialNames)
     {
-        auto self = NewAssetObject<SkinnedMesh>();
+        auto self = NewAsset<SkinnedMesh>();
         self->SetIndexName(name);
         self->m_skeleton      = skeleton;
         self->m_sections      = std::move(sections);

@@ -167,7 +167,7 @@ namespace pulsared
     {
         // Wrap the pixels in a Texture2D asset; the pool owns its GPU
         // lifecycle and publishes the imgui image handle from the render thread.
-        auto tex = pulsar::NewAssetObject<pulsar::Texture2D>();
+        auto tex = pulsar::NewAsset<pulsar::Texture2D>();
         tex->FromNativeData(rgba, static_cast<size_t>(width) * height * 4, false, width, height, 4);
         tex->SetCompressedFormat(pulsar::TextureCompressionFormat::BitmapRGBA8);
         m_pool.Register(index_string(assetGuid.to_string()), tex);

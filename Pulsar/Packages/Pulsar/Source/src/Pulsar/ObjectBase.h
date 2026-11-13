@@ -30,6 +30,7 @@ using Class##_ref = ::pulsar::ObjectPtr<Class>;
 
 namespace pulsar
 {
+    using AssetLocalId = guid_t;
 
     struct ObjectHandle
     {
@@ -414,7 +415,7 @@ namespace pulsar
         ObjectPtr<T>& operator=(const ObjectPtr<T>&) = default;
 
 
-        static ObjectPtr<T> UnsafeCreate(ObjectHandle h)
+        static ObjectPtr<T> FromHandle(ObjectHandle h)
         {
             ObjectPtr<T> obj;
             obj.ManagedPtr = RuntimeObjectManager::GetPointer(h);
@@ -430,7 +431,7 @@ namespace pulsar
         {
             if (auto casted = ptr_cast<T>(ptr))
             {
-                return ObjectPtr<T>::UnsafeCreate(ptr->GetObjectHandle());
+                return ObjectPtr<T>::FromHandle(ptr->GetObjectHandle());
             }
         }
         return {};
@@ -447,7 +448,7 @@ namespace pulsar
 #define DECL_OBJECTPTR_SELF        \
     ObjectPtr<ThisClass> self_ptr() const \
     { \
-        return ObjectPtr<ThisClass>::UnsafeCreate(GetObjectHandle()); \
+        return ObjectPtr<ThisClass>::FromHandle(GetObjectHandle()); \
     }
 
 namespace jxcorlib

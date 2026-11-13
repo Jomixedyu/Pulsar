@@ -147,15 +147,15 @@ namespace pulsared
         string objectName;
         if (ptr.IsValid())
         {
-            auto guid = ptr->GetSceneObjectGuid();
+            auto guid = ptr->GetAssetLocalId();
             auto shortGuid = guid.to_string().substr(24, 8);
 
             if (auto component = dynamic_cast<Component*>(ptr.GetPtr()))
             {
                 auto node = component->GetNode();
                 string nodeName = node ? node->GetName() : string("<No Node>");
-                string nodeShortGuid = node ? node->GetSceneObjectGuid().to_string().substr(24, 8) : string("--------");
-                string componentShortGuid = component->GetSceneObjectGuid().to_string().substr(24, 8);
+                string nodeShortGuid = node ? node->GetAssetLocalId().to_string().substr(24, 8) : string("--------");
+                string componentShortGuid = component->GetAssetLocalId().to_string().substr(24, 8);
                 string friendlyComponentName = ComponentInfoManager::GetFriendlyComponentName(component->GetType());
                 objectName = StringUtil::Concat(nodeName, " (", nodeShortGuid, ") | ", friendlyComponentName, " (", componentShortGuid, ")");
             }

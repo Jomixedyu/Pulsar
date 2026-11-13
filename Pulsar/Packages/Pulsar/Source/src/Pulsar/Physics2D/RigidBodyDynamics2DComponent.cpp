@@ -44,7 +44,7 @@ namespace pulsar
             transform->SetEuler(euler);
         };
         m_physics->OnCollisionEnter = [this](ObjectHandle otherHandle) {
-            auto otherComp = ObjectPtr<RigidBodyDynamics2DComponent>::UnsafeCreate(otherHandle);
+            auto otherComp = ObjectPtr<RigidBodyDynamics2DComponent>::FromHandle(otherHandle);
             if (otherComp)
             {
                 Collision2D collision{ otherComp->GetNode() };
@@ -52,7 +52,7 @@ namespace pulsar
             }
         };
         m_physics->OnCollisionExit = [this](ObjectHandle otherHandle) {
-            auto otherComp = ObjectPtr<RigidBodyDynamics2DComponent>::UnsafeCreate(otherHandle);
+            auto otherComp = ObjectPtr<RigidBodyDynamics2DComponent>::FromHandle(otherHandle);
             if (otherComp)
             {
                 Collision2D collision{ otherComp->GetNode() };
@@ -60,7 +60,7 @@ namespace pulsar
             }
         };
         m_physics->OnOverlapEnter = [this](ObjectHandle otherHandle) {
-            auto otherComp = ObjectPtr<RigidBodyDynamics2DComponent>::UnsafeCreate(otherHandle);
+            auto otherComp = ObjectPtr<RigidBodyDynamics2DComponent>::FromHandle(otherHandle);
             if (otherComp)
             {
                 Collision2D collision{ otherComp->GetNode() };
@@ -68,7 +68,7 @@ namespace pulsar
             }
         };
         m_physics->OnOverlapExit = [this](ObjectHandle otherHandle) {
-            auto otherComp = ObjectPtr<RigidBodyDynamics2DComponent>::UnsafeCreate(otherHandle);
+            auto otherComp = ObjectPtr<RigidBodyDynamics2DComponent>::FromHandle(otherHandle);
             if (otherComp)
             {
                 Collision2D collision{ otherComp->GetNode() };

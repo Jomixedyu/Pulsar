@@ -388,7 +388,7 @@ namespace pulsared
         }
         else
         {
-            auto newAsset = NewAssetObject<ObjectBase>(assetType);
+            auto newAsset = NewAsset<ObjectBase>(assetType);
             newAsset->SetName(assetName);
 
             asset = newAsset;
@@ -700,7 +700,7 @@ namespace pulsared
     {
         if (auto asset = ptr_cast<ObjectBase>(object))
         {
-            AssetDatabase::MarkDirty(ObjectPtr<ObjectBase>::UnsafeCreate(asset->GetObjectHandle()));
+            AssetDatabase::MarkDirty(ObjectPtr<ObjectBase>::FromHandle(asset->GetObjectHandle()));
         }
     }
     void AssetDatabase::Initialize()

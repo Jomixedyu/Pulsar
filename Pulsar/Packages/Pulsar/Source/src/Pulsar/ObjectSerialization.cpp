@@ -21,11 +21,11 @@ namespace pulsar
             {
                 if (scenePtr->ptr.CollectionGuid != sourceCollectionGuid)
                     return false;
-                if (!scenePtr->ptr.SceneObjectGuid.is_empty())
+                if (!scenePtr->ptr.LocalId.is_empty())
                 {
-                    if (auto it = table.find(scenePtr->ptr.SceneObjectGuid); it != table.end() && it->second)
+                    if (auto it = table.find(scenePtr->ptr.LocalId); it != table.end() && it->second)
                     {
-                        scenePtr->ptr = SceneObjectPtrBase::UnsafeCreate(it->second.GetHandle());
+                        scenePtr->ptr = SceneObjectPtrBase::FromHandle(it->second.GetHandle());
                         return true;
                     }
                 }

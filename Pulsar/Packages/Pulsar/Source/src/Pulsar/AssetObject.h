@@ -266,7 +266,7 @@ namespace pulsar
             return ManagedPtr == nullptr;
         }
 
-        static RCPtrBase UnsafeCreate(ObjectHandle handle)
+        static RCPtrBase FromHandle(ObjectHandle handle)
         {
             return RCPtrBase{ handle };
         }
@@ -359,7 +359,7 @@ namespace pulsar
             return cast<T>(ObjectPtrBase{GetHandle()});
         }
 
-        static RCPtr<T> UnsafeCreate(ObjectHandle o)
+        static RCPtr<T> FromHandle(ObjectHandle o)
         {
             return RCPtr<T>{ o };
         }
@@ -372,7 +372,7 @@ namespace pulsar
         {
             if (auto casted = ptr_cast<T>(ptr))
             {
-                return RCPtr<T>::UnsafeCreate(casted->GetObjectHandle());
+                return RCPtr<T>::FromHandle(casted->GetObjectHandle());
             }
         }
         return {};
@@ -380,15 +380,15 @@ namespace pulsar
 
     RCPtrBase InternalNewAssetObject(Type* type, guid_t assetGuid);
 
-    inline RCPtrBase NewAssetObject(Type* type)
+    inline RCPtrBase NewAsset(Type* type)
     {
         return InternalNewAssetObject(type, {});
     }
 
     template <baseof_assetobject T>
-    RCPtr<T> NewAssetObject(Type* type = cltypeof<T>())
+    RCPtr<T> NewAsset(Type* type = cltypeof<T>())
     {
-        return cast<T>(NewAssetObject(type));
+        return cast<T>(NewAsset(type));
     }
 
     class BoxingRCPtrBase : public PointerBoxingObject, public IStringify
@@ -429,7 +429,7 @@ namespace pulsar
         }
         [[always_inline]] void SetHandle(const ObjectHandle& handle) noexcept
         {
-            ptr = RCPtrBase::UnsafeCreate(handle);
+            ptr = RCPtrBase::FromHandle(handle);
         }
 
         RCPtrBase ptr;

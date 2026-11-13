@@ -60,7 +60,7 @@ namespace pulsar
         float fps,
         array_list<SPtr<AnimationTrack>>&& tracks)
     {
-        auto self = NewAssetObject<AnimationClip>();
+        auto self = NewAsset<AnimationClip>();
         self->SetIndexName(name);
         self->m_duration = duration;
         self->m_fps      = fps;

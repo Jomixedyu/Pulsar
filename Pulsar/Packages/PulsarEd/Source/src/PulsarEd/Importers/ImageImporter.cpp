@@ -33,7 +33,7 @@ namespace pulsared
         array_list<ObjectPtr<ObjectBase>> importAssets;
         for (auto& file : *settings->ImportFiles)
         {
-            auto asset = NewAssetObject<Texture2D>();
+            auto asset = NewAsset<Texture2D>();
 
             std::filesystem::path filePath = file;
 

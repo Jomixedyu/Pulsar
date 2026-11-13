@@ -131,7 +131,7 @@ namespace pulsar
 
         auto rtname = GetNode()->GetName() + "_CamRT";
 
-        auto rt = NewAssetObject<RenderTexture>();
+        auto rt = NewAsset<RenderTexture>();
         rt->SetIndexName(index_string{rtname});
         rt->m_width = width;
         rt->m_height = height;

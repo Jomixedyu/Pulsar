@@ -7,7 +7,7 @@ namespace pulsar
 
     void SceneObject::SceneObjectConstruct(guid_t guid)
     {
-        m_sceneObjectGuid = guid.is_empty() ? guid_t::create_new() : guid;
+        m_assetLocalId = guid.is_empty() ? guid_t::create_new() : guid;
         Construct();
     }
 
@@ -18,7 +18,7 @@ namespace pulsar
 
        Parse(value, assetId, sceneId);
        ptr.CollectionGuid = assetId;
-       ptr.SceneObjectGuid = sceneId;
+       ptr.LocalId = sceneId;
 
        auto asset = RuntimeAssetManager::GetLoadedAssetByGuid<NodeCollection>(assetId);
        if (asset)
@@ -36,7 +36,7 @@ namespace pulsar
         {
             if (auto scene = obj->GetOwnerNodeCollection())
             {
-                return StringUtil::Concat(scene->GetAssetGuid().to_string(), ";", obj->GetSceneObjectGuid().to_string());
+                return StringUtil::Concat(scene->GetAssetGuid().to_string(), ";", obj->GetAssetLocalId().to_string());
             }
         }
         return {};

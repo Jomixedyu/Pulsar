@@ -286,7 +286,7 @@ namespace pulsared
                                     {
                                         if (auto* asset = ptr_cast<ObjectBase>(collection))
                                         {
-                                            auto rc = ObjectPtr<ObjectBase>::UnsafeCreate(asset->GetObjectHandle());
+                                            auto rc = ObjectPtr<ObjectBase>::FromHandle(asset->GetObjectHandle());
                                             AssetDatabase::MarkDirty(rc);
                                         }
                                     }

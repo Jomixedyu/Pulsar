@@ -30,7 +30,7 @@ namespace pulsar
 
     ObjectPtr<Scene> Scene::StaticCreate(string_view name)
     {
-        auto self = NewAssetObject<Scene>();
+        auto self = NewAsset<Scene>();
         self->SetIndexName(name);
         self->SetObjectFlags(self->GetObjectFlags() | OF_Instantiable);
 

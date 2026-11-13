@@ -46,7 +46,7 @@ namespace pulsared
 
         if (parent)
         {
-            node->SetParent(pulsar::ObjectPtr<pulsar::Node>::UnsafeCreate(parent->GetObjectHandle()));
+            node->SetParent(pulsar::ObjectPtr<pulsar::Node>::FromHandle(parent->GetObjectHandle()));
         }
         else
         {
@@ -55,7 +55,7 @@ namespace pulsared
                 auto collection = node->GetOwnerNodeCollection();
                 transform->SetParent(nullptr);
                 if (collection)
-                    collection->RegisterRootNode(pulsar::ObjectPtr<pulsar::Node>::UnsafeCreate(node->GetObjectHandle()));
+                    collection->RegisterRootNode(pulsar::ObjectPtr<pulsar::Node>::FromHandle(node->GetObjectHandle()));
             }
         }
 

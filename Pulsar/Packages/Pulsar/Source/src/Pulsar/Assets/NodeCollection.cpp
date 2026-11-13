@@ -32,7 +32,7 @@ namespace pulsar
                     auto item = nodes.Element(i++);
                     if (item.Object())
                     {
-                        std::string idStr = node->GetSceneObjectGuid().to_string();
+                        std::string idStr = node->GetAssetLocalId().to_string();
                         ser::ArchiveField(item, "Id", idStr);
                         node->BeginSerialize(item);
                     }
@@ -53,7 +53,7 @@ namespace pulsar
                 {
                     if (!node || node->IsTransientObject() || node->IsTemplateInstance())
                         continue;
-                    std::string guidStr = node->GetSceneObjectGuid().to_string();
+                    std::string guidStr = node->GetAssetLocalId().to_string();
                     ser::ReadWriteArchiveValue(rootNodes.Element(i++), guidStr);
                 }
             }
@@ -420,10 +420,10 @@ namespace pulsar
         {
             // 创建新节点（新 GUID，自动加入 m_nodes）
             auto newNode = ConstructNode(srcNode->GetName());
-            newNode->m_sourceGuidInTemplate = srcNode->GetSceneObjectGuid();
+            newNode->m_sourceGuidInTemplate = srcNode->GetAssetLocalId();
 
             // 映射：旧节点 GUID → 新节点
-            tempFinder.emplace(srcNode->GetSceneObjectGuid(), newNode);
+            tempFinder.emplace(srcNode->GetAssetLocalId(), newNode);
 
             pairs.push_back({ srcNode, newNode });
         }
@@ -448,12 +448,12 @@ namespace pulsar
         // Step 4: 注册所有新节点进 this 的 finder，确定 rootNodes
         for (auto& [srcNode, newNode] : pairs)
         {
-            RegisterSceneObject(newNode->GetSceneObjectGuid(), newNode);
+            RegisterSceneObject(newNode->GetAssetLocalId(), newNode);
 
             // 同时注册该节点的组件
             for (auto& comp : newNode->GetAllComponentArray())
             {
-                RegisterSceneObject(comp->GetSceneObjectGuid(), comp);
+                RegisterSceneObject(comp->GetAssetLocalId(), comp);
             }
         }
 
