@@ -1,8 +1,12 @@
 {
+    "AssetGuid": "78c30046ed52cc49958153642d70db29",
     "Dependencies": [],
-    "ExtraFiles": {},
-    "Guid": "78c30046ed52cc49958153642d70db29",
-    "Tags": {},
-    "Type": "pulsar::CurveLinearColor",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "ColorCurve",
+            "Type": "pulsar::CurveLinearColor"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

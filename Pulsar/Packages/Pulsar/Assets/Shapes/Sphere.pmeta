@@ -1,8 +1,12 @@
 {
+    "AssetGuid": "20f9b921a9b5ce4497443d4807286881",
     "Dependencies": [],
-    "ExtraFiles": {},
-    "Guid": "20f9b921a9b5ce4497443d4807286881",
-    "Tags": {},
-    "Type": "pulsar::StaticMesh",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "Sphere",
+            "Type": "pulsar::StaticMesh"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

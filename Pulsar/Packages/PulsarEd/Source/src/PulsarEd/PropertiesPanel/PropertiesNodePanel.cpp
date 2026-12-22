@@ -166,8 +166,7 @@ namespace pulsared
                     if (PImGui::BeginPropertyLines())
                     {
                         PImGui::PropertyLineText("Handle", comp.GetHandle().to_string());
-                        PImGui::PropertyLineText("SceneObjectId", comp->GetAssetLocalId().to_string());
-                        PImGui::PropertyLineText("InTemplateGuid", comp->GetSourceGuidInTemplate().to_string());
+                        PImGui::PropertyLineText("Template Local ID", std::to_string(comp->GetTemplateLocalId()));
                         PImGui::EndPropertyLines();
                     }
                 }
@@ -185,8 +184,7 @@ namespace pulsared
             if (PImGui::BeginPropertyLines())
             {
                 PImGui::PropertyLineText("Handle", selected->GetObjectHandle().to_string().c_str());
-                PImGui::PropertyLineText("SceneObjectId", selected->GetAssetLocalId().to_string().c_str());
-                PImGui::PropertyLineText("InTemplateGuid", selected->GetSourceGuidInTemplate().to_string().c_str());
+                PImGui::PropertyLineText("Template Local ID", std::to_string(selected->GetTemplateLocalId()).c_str());
                 PImGui::EndPropertyLines();
             }
         }

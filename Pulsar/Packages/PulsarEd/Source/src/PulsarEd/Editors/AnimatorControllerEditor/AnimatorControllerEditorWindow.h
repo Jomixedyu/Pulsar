@@ -27,7 +27,7 @@ namespace pulsared
         void DrawStatesPanel();
         void DrawTransitionsPanel();
 
-        ObjectPtr<pulsar::AnimatorController> m_controller;
+        RCPtr<pulsar::AnimatorController> m_controller;
 
         // 编辑状态
         char m_addParamName[64]  = {};

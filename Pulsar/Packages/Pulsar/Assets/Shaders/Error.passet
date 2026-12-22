@@ -1,22 +1,27 @@
 {
-    "$schema": "SbfSchema.json",
-    "Passes": [
-        {
-            "Name": "Forward",
-            "Entry": {
-                "Vertex": "VSMain",
-                "Fragment": "PSMain"
-            },
-            "Features": [
-                "RENDERER_SKINNEDMESH"
+    "Objects": {
+        "1": {
+            "$schema": "SbfSchema.json",
+            "Passes": [
+                {
+                    "Entry": {
+                        "Fragment": "PSMain",
+                        "Vertex": "VSMain"
+                    },
+                    "Features": [
+                        "RENDERER_SKINNEDMESH"
+                    ],
+                    "Name": "Forward"
+                },
+                {
+                    "Entry": {
+                        "Fragment": "BlitPSMain",
+                        "Vertex": "BlitVSMain"
+                    },
+                    "Name": "PostProcess"
+                }
             ]
-        },
-        {
-            "Name": "PostProcess",
-            "Entry": {
-                "Vertex": "BlitVSMain",
-                "Fragment": "BlitPSMain"
-            }
         }
-    ]
+    },
+    "RootObject": 1
 }

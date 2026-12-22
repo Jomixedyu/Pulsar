@@ -2,16 +2,16 @@
 namespace pulsar
 {
 
-    ObjectPtr<TextAsset> TextAsset::StaticCreate(string_view str)
+    RCPtr<TextAsset> TextAsset::StaticCreate(string_view str)
     {
-        auto self = NewAsset<TextAsset>();
+        auto self = NewObject<TextAsset>();
         self->text_ = str;
         return self;
     }
 
-    ObjectPtr<TextAsset> TextAsset::StaticCreate(string&& str)
+    RCPtr<TextAsset> TextAsset::StaticCreate(string&& str)
     {
-        auto self = NewAsset<TextAsset>();
+        auto self = NewObject<TextAsset>();
         self->text_ = std::move(str);
         return self;
     }

@@ -1,8 +1,12 @@
 {
+    "AssetGuid": "285ae4615640d04b85f48c97fc3e5555",
     "Dependencies": [],
-    "ExtraFiles": {},
-    "Guid": "285ae4615640d04b85f48c97fc3e5555",
-    "Tags": {},
-    "Type": "pulsar::Texture2D",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "autumn_field_puresky_2k",
+            "Type": "pulsar::Texture2D"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

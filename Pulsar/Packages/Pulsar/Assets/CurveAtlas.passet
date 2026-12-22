@@ -1,5 +1,10 @@
 {
-    "curves": [],
-    "height": 256,
-    "width": 256
+    "Objects": {
+        "1": {
+            "curves": [],
+            "height": 256,
+            "width": 256
+        }
+    },
+    "RootObject": 1
 }

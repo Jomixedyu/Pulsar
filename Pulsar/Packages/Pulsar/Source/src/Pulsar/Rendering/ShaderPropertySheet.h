@@ -7,7 +7,7 @@
 
 namespace jxcorlib::ser
 {
-    class Archive;
+    class NodeAccessor;
 }
 
 namespace pulsar
@@ -30,7 +30,7 @@ namespace pulsar
             m_properties[name].SetValue(value);
         }
 
-        void SetTexture(const std::string& name, const ObjectPtr<Texture>& value)
+        void SetTexture(const std::string& name, const RCPtr<Texture>& value)
         {
             m_properties[name].SetValue(value);
         }
@@ -67,7 +67,7 @@ namespace pulsar
             return true;
         }
 
-        bool GetTexture(const std::string& name, ObjectPtr<Texture>& outValue) const
+        bool GetTexture(const std::string& name, RCPtr<Texture>& outValue) const
         {
             auto it = m_properties.find(name);
             if (it == m_properties.end()) return false;
@@ -108,5 +108,5 @@ namespace pulsar
         std::map<std::string, ShaderPropertyValue> m_properties;
     };
 
-    void ReadWriteArchiveValue(jxcorlib::ser::Archive s, ShaderPropertySheet& v);
+    void ReadWriteValue(jxcorlib::ser::NodeAccessor s, ShaderPropertySheet& v);
 }

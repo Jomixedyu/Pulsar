@@ -435,26 +435,14 @@ namespace pulsared
 
     static string PhysicsPathToAssetPath(const std::filesystem::path& physicsPath)
     {
-        auto absPath = std::filesystem::absolute(physicsPath).generic_string();
-
-        for (auto& package : AssetDatabase::GetPackageInfos())
+        const auto absolute = std::filesystem::absolute(physicsPath).lexically_normal();
+        for (const auto& package : AssetDatabase::GetPackageInfos())
         {
-            auto packageAssetsPath = std::filesystem::absolute(package.Path / "Assets").generic_string();
-            if (absPath.size() <= packageAssetsPath.size())
-                continue;
-
-            if (absPath.substr(0, packageAssetsPath.size()) != packageAssetsPath)
-                continue;
-
-            auto relPath = absPath.substr(packageAssetsPath.size());
-            if (!relPath.empty() && (relPath[0] == '/' || relPath[0] == '\\'))
-                relPath = relPath.substr(1);
-
-            auto dotPos = relPath.rfind('.');
-            if (dotPos != string::npos)
-                relPath = relPath.substr(0, dotPos);
-
-            return package.Name + "/" + relPath;
+            const auto assets = std::filesystem::absolute(package.Path / "Assets").lexically_normal();
+            auto relative = absolute.lexically_relative(assets);
+            if (relative.empty() || relative == "." || *relative.begin() == "..") continue;
+            if (relative.extension() == ".passet") relative.replace_extension();
+            return package.Name + "/" + relative.generic_string();
         }
         return {};
     }
@@ -465,13 +453,13 @@ namespace pulsared
 
         if (auto oldScene = world->GetFocusScene())
         {
-            world->UnloadScene(oldScene);
+            world->UnloadScene(oldScene.Lock());
         }
 
         auto scene = Scene::StaticCreate("NewScene");
-        scene->SetObjectFlags(scene->GetObjectFlags() & ~OF_Transient);
+
         world->LoadScene(scene);
-        world->SetFocusScene(scene);
+        world->SetFocusScene(scene.Weak());
 
         GetEdApp()->SetupDefaultResidentScene();
     }
@@ -509,12 +497,12 @@ namespace pulsared
         auto world = GetEdApp()->GetEditorWorld();
         if (auto oldScene = world->GetFocusScene())
         {
-            world->UnloadScene(oldScene);
+            if (oldScene == scene) return;
+            world->UnloadScene(oldScene.Lock());
         }
 
-        scene->SetObjectFlags(scene->GetObjectFlags() & ~OF_Transient);
         world->LoadScene(scene);
-        world->SetFocusScene(scene);
+        world->SetFocusScene(scene.Weak());
     }
 
     void SceneEditor::SaveScene()
@@ -562,24 +550,23 @@ namespace pulsared
         }
 
         auto oldPath = AssetDatabase::GetPathByAsset(focusScene);
-        if (!oldPath.empty())
+        const bool moving = !oldPath.empty() && oldPath != assetPath;
+        if (moving && !AssetDatabase::Rename(oldPath, assetPath))
         {
-            if (oldPath != assetPath)
-            {
-                AssetDatabase::Rename(oldPath, assetPath);
-            }
+            Logger::Log("Failed to move scene to: " + assetPath, LogLevel::Error);
+            return false;
         }
-        else
+        if (oldPath.empty())
         {
-            if (!AssetDatabase::CreateAsset(focusScene, assetPath))
-            {
-                Logger::Log("Failed to create asset at path: " + assetPath, LogLevel::Warning);
-                return false;
-            }
+            if (AssetDatabase::CreateAsset(focusScene, assetPath)) return true;
+            Logger::Log("Failed to create asset at path: " + assetPath, LogLevel::Warning);
+            return false;
         }
 
         AssetDatabase::MarkDirty(focusScene);
-        AssetDatabase::Save(focusScene);
-        return true;
+        if (AssetDatabase::Save(focusScene)) return true;
+        if (moving && !AssetDatabase::Rename(assetPath, oldPath))
+            Logger::Log("Failed to restore scene to: " + oldPath, LogLevel::Error);
+        return false;
     }
 } // namespace pulsared

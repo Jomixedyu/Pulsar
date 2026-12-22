@@ -1,6 +1,6 @@
 #include <sstream>
 #include "Assets/AnimationClip.h"
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 #include "EngineMath.h"
 #include <Pulsar/Asset.h>
 
@@ -54,13 +54,13 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // AnimationClip
     // -----------------------------------------------------------------------
-    ObjectPtr<AnimationClip> AnimationClip::StaticCreate(
+    RCPtr<AnimationClip> AnimationClip::StaticCreate(
         string_view name,
         float duration,
         float fps,
         array_list<SPtr<AnimationTrack>>&& tracks)
     {
-        auto self = NewAsset<AnimationClip>();
+        auto self = NewObject<AnimationClip>();
         self->SetIndexName(name);
         self->m_duration = duration;
         self->m_fps      = fps;
@@ -82,26 +82,26 @@ namespace pulsar
         return nullptr;
     }
 
-    void AnimationClip::Serialize(ser::Archive& s)
+    void AnimationClip::Serialize(SerializeContext& context)
     {
-        base::Serialize(s);
-        ser::ArchiveField(s, "Duration", m_duration);
-        ser::ArchiveField(s, "FPS", m_fps);
+        auto node = context.Node;
+        ser::Field(node, "Duration", m_duration);
+        ser::Field(node, "FPS", m_fps);
         // clear before touching the array so a missing/invalid "Tracks" node
         // still resets the track list instead of leaving stale tracks behind
-        if (s.IsReading())
+        if (node.IsReading())
             m_tracks.clear();
-        auto tracks = s.Field("Tracks");
-        size_t count = s.IsWriting() ? m_tracks.size() : 0;
-        if (tracks.Array(count))
+        auto tracks = node.Field("Tracks");
+        size_t count = node.IsWriting() ? m_tracks.size() : 0;
+        if (tracks.PrepareArray(count))
         {
             for (size_t i = 0; i < count; ++i)
             {
                 auto item = tracks.Element(i);
-                const bool objectValid = item.Object();
+                const bool objectValid = item.PrepareObject();
                 int32_t typeInt = 0;
                 std::string name;
-                if (s.IsWriting())
+                if (node.IsWriting())
                 {
                     typeInt = static_cast<int32_t>(m_tracks[i]->TrackType);
                     name = m_tracks[i]->Name;
@@ -109,14 +109,12 @@ namespace pulsar
                 bool typeValid = false;
                 bool nameValid = false;
                 bool dataValid = false;
-                ser::ArchiveBlobHandle dataBlob;
-                std::vector<uint8_t> packed;
+                BulkDataPtr bulk;
                 if (objectValid)
                 {
-                    typeValid = ser::ArchiveField(item, "Type", typeInt);
-                    nameValid = ser::ArchiveField(item, "Name", name);
-                    // keyframe payload: bulk float data through the blob channel
-                    if (s.IsWriting())
+                    typeValid = ser::Field(item, "Type", typeInt);
+                    nameValid = ser::Field(item, "Name", name);
+                    if (node.IsWriting())
                     {
                         std::stringstream ss;
                         auto& t = m_tracks[i];
@@ -124,19 +122,16 @@ namespace pulsar
                             SerializeTransformAnimTrack(ss, true, *sptr_cast<TransformAnimationTrack>(t));
                         else
                             SerializePropertyAnimTrack(ss, true, *sptr_cast<PropertyAnimationTrack>(t));
-                        packed.assign(std::istreambuf_iterator<char>(ss), std::istreambuf_iterator<char>{});
-                        if (!WriteBlobData(GetAssetGuid(), packed.data(), packed.size(), dataBlob))
-                        {
-                            s.Fail();
-                            return;
-                        }
+                        std::vector<uint8_t> packed(std::istreambuf_iterator<char>(ss), {});
+                        bulk = BulkDataManager::Create(std::move(packed), t->DataId);
                     }
-                    dataValid = ser::ArchiveField(item, "Data", dataBlob);
+                    dataValid = context.At(item).BulkField("Data", bulk);
                 }
-                if (s.IsReading() && typeValid && nameValid && dataValid)
+                if (node.IsReading() && typeValid && nameValid && dataValid && !node.HasError())
                 {
-                    if (ReadBlobData(dataBlob, packed))
+                    if (bulk && bulk->GetSize())
                     {
+                        auto packed = bulk->Read();
                         const auto trackType = static_cast<AnimationTrackType>(typeInt);
                         std::stringstream ss;
                         ss.write(reinterpret_cast<const char*>(packed.data()), static_cast<std::streamsize>(packed.size()));
@@ -155,6 +150,7 @@ namespace pulsar
                         }
                         track->TrackType = trackType;
                         track->Name = name;
+                        track->DataId = bulk->GetId();
                         m_tracks.push_back(track);
                     }
                 }

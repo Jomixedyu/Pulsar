@@ -12,11 +12,7 @@ namespace pulsar
 
     RenderTexture::~RenderTexture() = default;
 
-    void RenderTexture::OnDestroy()
-    {
-        base::OnDestroy();
-        DestroyGPUResource();
-    }
+
 
     gfx::GFXTextureFormat RenderTexture::ToGFXFormat(RenderTextureColorFormat format)
     {
@@ -96,35 +92,32 @@ namespace pulsar
         return m_proxy ? m_proxy->GetFramebufferAttachments() : array_list<gfx::GFXTexturePtr>{};
     }
 
-    void RenderTexture::Serialize(ser::Archive& s)
+    void RenderTexture::Serialize(SerializeContext& context)
     {
-        base::Serialize(s);
+        auto node = context.Node;
 
-        ser::ArchiveField(s, "Width", m_width);
-        ser::ArchiveField(s, "Height", m_height);
-        ser::ArchiveField(s, "SampleCount", m_sampleCount);
-        ser::ArchiveField(s, "ColorFormat", m_colorFormat);
-        ser::ArchiveField(s, "DepthFormat", m_depthFormat);
+        ser::Field(node, "Width", m_width);
+        ser::Field(node, "Height", m_height);
+        ser::Field(node, "SampleCount", m_sampleCount);
+        ser::Field(node, "ColorFormat", m_colorFormat);
+        ser::Field(node, "DepthFormat", m_depthFormat);
 
     }
 
     void RenderTexture::PostEditChange(FieldInfo* info)
     {
         base::PostEditChange(info);
-        // Dimensions / formats / samples changed: rebuild on EnsureGPUResource.
+        // Dimensions / formats / samples changed: rebuild on UpdateRenderResource.
         m_gpuResourceDirty = true;
-        EnsureGPUResource();
+        UpdateRenderResource();
     }
 
-    bool RenderTexture::EnsureGPUResource()
+    bool RenderTexture::UpdateRenderResource()
     {
         if (m_createdGPUResource && !m_gpuResourceDirty)
             return true;
-        m_gpuResourceDirty = false;
-
-        auto gfx = Application::GetGfxApp();
-        if (!gfx)
-            return false;
+        auto* renderThread = Application::GetRenderThread();
+        if (!renderThread || m_width <= 0 || m_height <= 0) return false;
 
         // Init is re-init safe: a rebuild reuses the same proxy object, so
         // render-side holders see the new targets automatically. No wait-idle:
@@ -137,19 +130,20 @@ namespace pulsar
         const uint32_t samples = m_sampleCount;
         const auto colorFormat = m_colorFormat;
         const auto depthFormat = m_depthFormat;
-        Application::GetRenderThread()->EnqueueUpdate_AnyThread(
+        renderThread->EnqueueUpdate_AnyThread(
             [proxy = std::move(proxy), w, h, samples, colorFormat, depthFormat](gfx::GFXResourceRegistry*) mutable
             {
                 proxy->Init(w, h, samples, colorFormat, depthFormat);
             });
 
+        m_gpuResourceDirty = false;
         m_createdGPUResource = true;
         return true;
     }
 
-    void RenderTexture::DestroyGPUResource()
+    void RenderTexture::ReleaseRenderResource()
     {
-        if (!IsCreatedGPUResource())
+        if (!IsRenderResourceCreated())
             return;
 
         auto proxy = std::move(m_proxy);
@@ -164,7 +158,7 @@ namespace pulsar
         m_createdGPUResource = false;
     }
 
-    bool RenderTexture::IsCreatedGPUResource() const
+    bool RenderTexture::IsRenderResourceCreated() const
     {
         return m_createdGPUResource;
     }
@@ -179,6 +173,10 @@ namespace pulsar
 
     void RenderTexture::PostInitializeData(int32_t width, int32_t height)
     {
+        m_width = width;
+        m_height = height;
+        m_gpuResourceDirty = true;
+        UpdateRenderResource();
     }
 
     array_list<gfx::GFXTextureFormat> RenderTexture::GetSupportedDepthFormats()

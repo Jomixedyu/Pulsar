@@ -1,9 +1,12 @@
 {
-    "ExtraFiles": {},
-    "Guid": "3a3ce71218b988448e65331d2cabce36",
-    "Tags": {},
-    "Type": "pulsar::InputAction",
-	"Dependencies": [
-		
-	]
+    "AssetGuid": "3a3ce71218b988448e65331d2cabce36",
+    "Dependencies": [],
+    "Objects": {
+        "1": {
+            "Name": "IA",
+            "Type": "pulsar::InputAction"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

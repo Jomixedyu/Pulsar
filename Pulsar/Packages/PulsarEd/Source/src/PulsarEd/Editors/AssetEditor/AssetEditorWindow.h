@@ -32,8 +32,8 @@ namespace pulsared
     public:
         virtual void OnDrawAssetEditor(float dt);
 
-        ObjectPtr<ObjectBase> GetAssetObject() const { return m_assetObject; }
-        void SetAssetObject(ObjectPtr<ObjectBase> asset)
+        ObjectPtr<ObjectBase> GetAssetObject() const { return m_assetObject.Weak(); }
+        void SetAssetObject(RCPtr<ObjectBase> asset)
         {
             m_assetObject = asset;
             m_assetWindowDisplayName.clear();
@@ -49,7 +49,7 @@ namespace pulsared
         void OnBuildMenuContexts(SPtr<MenuContexts> ctxs) override;
         virtual void OnRefreshMenuContexts();
     protected:
-        ObjectPtr<ObjectBase> m_assetObject;
+        RCPtr<ObjectBase> m_assetObject;
         string m_assetWindowDisplayName;
         MenuContexts_sp m_menuBarCtxs;
     };

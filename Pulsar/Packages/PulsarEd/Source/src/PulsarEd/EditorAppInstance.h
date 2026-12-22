@@ -2,7 +2,6 @@
 #include "Assembly.h"
 #include "Editors/Editor.h"
 #include "ExclusiveTask.h"
-#include "EditorBlobManager.h"
 
 #include <Pulsar/AppInstance.h>
 #include <Pulsar/EngineAppInstance.h>
@@ -74,7 +73,6 @@ namespace pulsared
             return m_assetManager;
         }
 
-        jxcorlib::ser::BlobManager* GetBlobManager() override { return &m_blobManager; }
 
         virtual Vector2f GetAppSize();
         virtual void SetAppSize(Vector2f size);
@@ -96,7 +94,6 @@ namespace pulsared
         World* m_world{};
         Vector2f m_outputSize{};
         ExclusiveTaskQueue m_exclusiveTaskQueue;
-        EditorBlobManager m_blobManager;
         class ShaderHotReloadWatcher* m_shaderHotReloadWatcher = nullptr;
 
         bool m_shouldQuit = false;

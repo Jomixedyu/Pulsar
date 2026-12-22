@@ -1,37 +1,17 @@
 #pragma once
-#include <CoreLib.Serialization/Archive.h>
 #include <Pulsar/ObjectBase.h>
-
-namespace jxcorlib::ser
-{
-    class BlobManager;
-}
+#include <Pulsar/SerializeContext.h>
 
 namespace pulsar
 {
-    class SceneObject;
-    class ObjectPtrBase;
+    using ObjectTable = hash_map<ObjectHandle, RCPtr<ObjectBase>>;
 
-    using SceneObjectTable = hash_map<guid_t, ObjectPtr<SceneObject>>;
-
-    ObjectPtrBase ResolveAssetReference(guid_t guid);
-
-    ser::Archive CreateObjectArchive(ser::ArchiveValue& root);
-    ser::Archive CreateObjectArchive(const ser::ArchiveValue& root);
-
-    ser::BlobManager* GetObjectBlobManager();
-    bool ReadBlobData(const ser::ArchiveBlobHandle& handle, std::vector<uint8_t>& outData);
-    bool WriteBlobData(guid_t assetId, const void* data, size_t size, ser::ArchiveBlobHandle& outHandle);
-
-    class ObjectBlobManagerScope final
+    bool CopyObjectGraph(const ObjectPtrBase& root, ObjectTable& remap);
+    RCPtr<ObjectBase> InstantiateAsset(const ObjectPtrBase& object);
+    template<baseof_objectbase T, bool Strong>
+    RCPtr<T> InstantiateAsset(const BasicObjectPtr<T, Strong>& object)
     {
-    public:
-        explicit ObjectBlobManagerScope(ser::BlobManager& manager);
-        ~ObjectBlobManagerScope();
-
-    private:
-        ser::BlobManager* m_previous;
-    };
-
-    void ResolveSceneObjectReferences(Object& object, const SceneObjectTable& table, const guid_t& sourceCollectionGuid);
+        if constexpr (Strong) return cast<T>(InstantiateAsset(static_cast<const RCPtrBase&>(object).Weak()));
+        else return cast<T>(InstantiateAsset(static_cast<const ObjectPtrBase&>(object)));
+    }
 }

@@ -1,5 +1,5 @@
 #include "Pulsar/Assets/VolumeProfile.h"
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 #include <Pulsar/Logger.h>
 #include <CoreLib/TypeHandle.h>
 
@@ -15,10 +15,10 @@ namespace pulsar
         init_sptr_member(m_effects);
     }
 
-    void VolumeProfile::Serialize(ser::Archive& s)
+    void VolumeProfile::Serialize(SerializeContext& context)
     {
-        base::Serialize(s);
-        ser::ArchiveField(s, "Effects", m_effects);
+        auto node = context.Node;
+        ser::Field(node, "Effects", m_effects);
     }
 
     void VolumeProfile::CollectObjectReferences(array_list<ObjectHandle>& references) const

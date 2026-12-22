@@ -2,10 +2,13 @@
 #include "ObjectBase.h"
 #include "ObjectSerialization.h"
 #include "Asset.h"
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include "PersistentManager.h"
+#include "Logger.h"
+#include <CoreLib.Serialization/ReadWriteValue.h>
 #include <CoreLib/Reflection.h>
 #include <map>
 #include <ranges>
+#include <stdexcept>
 
 namespace pulsar
 {
@@ -53,33 +56,11 @@ namespace pulsar
             {
                 return OriginalObject != nullptr;
             }
-
-            void Destroy()
-            {
-                Handle = {};
-                OriginalObject.reset();
-                ManagedPtr->SetEmptyPtr();
-            }
         };
 
         struct ObjectManager
         {
             hash_map<ObjectHandle, RuntimeObjectPointerValue> Map;
-
-            RuntimeObjectPointerValue& New(const ObjectHandle& handle, SPtr<ObjectBase>&& managedObj)
-            {
-                RuntimeObjectPointerValue value;
-                value.Handle = handle;
-                value.OriginalObject = std::move(managedObj);
-                value.ManagedPtr = mksptr(new ManagedPointer);
-                value.ManagedPtr->Pointer = value.OriginalObject.get();
-                Map.insert({handle, value});
-
-                return Map[handle];
-            }
-
-            static constexpr size_t npos = std::numeric_limits<size_t>::max();
-
 
             RuntimeObjectPointerValue* Get(const ObjectHandle& handle)
             {
@@ -99,15 +80,12 @@ namespace pulsar
 
                 auto& value = it->second;
 
+                auto object = std::move(value.OriginalObject);
                 value.ManagedPtr->SetEmptyPtr();
 
-                Map.erase(handle);
+                Map.erase(it);
             }
 
-            void Clear()
-            {
-                decltype(Map){}.swap(Map);
-            }
         };
     }
 
@@ -192,16 +170,26 @@ namespace pulsar
         return false;
     }
 
-    void RuntimeObjectManager::NewInstance(SPtr<ObjectBase>&& managedObj) noexcept
+    void ManagedPointer::ReleaseStrong() noexcept
     {
-        const auto id = _NewId();
-        managedObj->m_objectHandle = id;
-
-        GetObjectManager().New(id, std::move(managedObj));
-
+        assert(m_strongCount > 0);
+        if (--m_strongCount == 0 && Pointer)
+            RuntimeObjectManager::DestroyObject(Handle);
     }
 
-    bool RuntimeObjectManager::DestroyObject(const ObjectHandle& id, bool isForce) noexcept
+    void RuntimeObjectManager::RegisterObject(const SPtr<ObjectBase>& object, ObjectFlags flags)
+    {
+        assert(object && !object->m_objectHandle);
+        const auto id = _NewId();
+        auto pointer = mksptr(new ManagedPointer);
+        pointer->Pointer = object.get();
+        pointer->Handle = id;
+        GetObjectManager().Map.emplace(id, RuntimeObjectPointerValue{id, object, std::move(pointer)});
+        object->m_objectHandle = id;
+        object->m_flags |= flags & ~OF_Destroying;
+    }
+
+    bool RuntimeObjectManager::DestroyObject(ObjectHandle id) noexcept
     {
         if (id.is_empty())
             return false;
@@ -211,60 +199,58 @@ namespace pulsar
 
         if (const auto obj = ptr->OriginalObject.get())
         {
-            const bool dontDestory = obj->HasObjectFlags(OF_LifecycleManaged);
-            if (!dontDestory || (dontDestory && isForce))
+            if (obj->HasObjectFlags(OF_Destroying)) return true;
+            obj->m_flags |= OF_Destroying;
+            // Clean up observer/dependency relations before destroying
             {
-                // Clean up observer/dependency relations before destroying
+                auto& deps = _depends();
+                auto& refs = _refs();
+
+                // id was a source: remove its subscriptions to dependencies
+                auto refIt = refs.find(id);
+                if (refIt != refs.end())
                 {
-                    auto& deps = _depends();
-                    auto& refs = _refs();
-
-                    // id was a source: remove its subscriptions to dependencies
-                    auto refIt = refs.find(id);
-                    if (refIt != refs.end())
+                    for (auto& depHandle : refIt->second)
                     {
-                        for (auto& depHandle : refIt->second)
+                        auto depIt = deps.find(depHandle);
+                        if (depIt != deps.end())
                         {
-                            auto depIt = deps.find(depHandle);
-                            if (depIt != deps.end())
+                            erase(depIt->second, id);
+                            if (depIt->second.empty())
                             {
-                                erase(depIt->second, id);
-                                if (depIt->second.empty())
-                                {
-                                    deps.erase(depIt);
-                                }
+                                deps.erase(depIt);
                             }
                         }
-                        refs.erase(refIt);
                     }
-
-                    // id was a dependency: remove it from other sources' subscriptions
-                    auto depIt = deps.find(id);
-                    if (depIt != deps.end())
-                    {
-                        for (auto& srcHandle : depIt->second)
-                        {
-                            auto srcRefIt = refs.find(srcHandle);
-                            if (srcRefIt != refs.end())
-                            {
-                                erase(srcRefIt->second, id);
-                                if (srcRefIt->second.empty())
-                                {
-                                    refs.erase(srcRefIt);
-                                }
-                            }
-                        }
-                        deps.erase(depIt);
-                    }
+                    refs.erase(refIt);
                 }
 
-                obj->Destroy(); // set object handle to empty
-
-                ptr->OriginalObject.reset(); // destructor, release object and memory
-                GetObjectManager().Remove(id);
-
-                return true;
+                // id was a dependency: remove it from other sources' subscriptions
+                auto depIt = deps.find(id);
+                if (depIt != deps.end())
+                {
+                    for (auto& srcHandle : depIt->second)
+                    {
+                        auto srcRefIt = refs.find(srcHandle);
+                        if (srcRefIt != refs.end())
+                        {
+                            erase(srcRefIt->second, id);
+                            if (srcRefIt->second.empty())
+                            {
+                                refs.erase(srcRefIt);
+                            }
+                        }
+                    }
+                    deps.erase(depIt);
+                }
             }
+
+            obj->OnDestroy();
+            PersistentManager::Unregister(id);
+            obj->m_objectHandle = {};
+            GetObjectManager().Remove(id);
+
+            return true;
         }
 
         return false;
@@ -295,26 +281,12 @@ namespace pulsar
     void RuntimeObjectManager::Terminate()
     {
         array_list<ObjectHandle> destroyList;
-        for (auto& item : GetObjectManager().Map)
-        {
-            auto& value = item.second;
-            if (value.IsValid())
-            {
-                if (value.OriginalObject->HasObjectFlags(OF_LifecycleManaged))
-                {
-                    continue;
-                }
-                destroyList.push_back(value.Handle);
-            }
-        }
+        for (const auto& [handle, value] : GetObjectManager().Map)
+            if (value.IsValid() && value.OriginalObject->IsPersistent()) destroyList.push_back(handle);
+        for (auto handle : destroyList) DestroyObject(handle);
 
-        for (auto& id : destroyList)
-        {
-            DestroyObject(id);
-        }
-
-        // release memory
-        GetObjectManager().Clear();
+        while (!GetObjectManager().Map.empty())
+            DestroyObject(GetObjectManager().Map.begin()->first);
     }
 
     void RuntimeObjectManager::TickGCollect()
@@ -331,6 +303,7 @@ namespace pulsar
             info.Handle = value.Handle;
             info.Pointer = value.OriginalObject.get();
             info.ManagedCounter = value.ManagedPtr.use_count();
+            info.StrongCounter = value.ManagedPtr->m_strongCount;
             func(info);
         }
     }
@@ -342,7 +315,7 @@ namespace pulsar
         {
             for (const auto& srcId : it->second)
             {
-                if (ObjectPtrBase src = srcId)
+                if (ObjectPtrBase src{srcId})
                 {
                     src->OnNotifyObserver(dest, id);
                 }
@@ -391,17 +364,29 @@ namespace pulsar
     ObjectBase::ObjectBase()
     {
     }
-    void ObjectBase::Construct()
+    guid_t ObjectBase::GetAssetGuid() const noexcept
     {
-        assert(this);
-        assert(!this->m_objectHandle);
-        RuntimeObjectManager::NewInstance(self());
-        this->OnConstruct();
+        return PersistentManager::GetAssetGuid(m_objectHandle);
     }
 
-    void ObjectBase::Serialize(ser::Archive& s)
+    bool ObjectBase::IsPersistent() const noexcept
     {
-        ser::ReadWriteArchiveValue(s, *this);
+        return !GetAssetGuid().is_empty();
+    }
+
+    RCPtr<ObjectBase> NewObject(Type* type, ObjectFlags flags)
+    {
+        if (!type || !type->IsSubclassOf(cltypeof<ObjectBase>())) return {};
+        auto object = sptr_cast<ObjectBase>(type->CreateSharedInstance({}));
+        if (!object) return {};
+        RuntimeObjectManager::RegisterObject(object, flags);
+        return RCPtr<ObjectBase>::FromHandle(object->GetObjectHandle());
+    }
+
+    void ObjectBase::Serialize(SerializeContext& context)
+    {
+        auto node = context.Node;
+        ser::ReadWriteValue(node, *this);
     }
 
     void ObjectBase::CollectObjectReferences(array_list<ObjectHandle>& references) const
@@ -432,23 +417,6 @@ namespace pulsar
     void ObjectBase::RebuildObserver()
     {
         RuntimeObjectManager::RebuildMessageBox(this);
-    }
-    void ObjectBase::OnConstruct()
-    {
-    }
-
-    ObjectBase::~ObjectBase() noexcept
-    {
-        if (m_objectHandle)
-        {
-            // throw EngineException("not destory");
-            assert(true);
-        }
-    }
-    void ObjectBase::Destroy()
-    {
-        this->OnDestroy();
-        this->m_objectHandle = ObjectHandle{};
     }
 
     void ObjectBase::OnDestroy()

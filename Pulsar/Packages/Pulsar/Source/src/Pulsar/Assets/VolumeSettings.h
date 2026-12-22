@@ -28,7 +28,6 @@ namespace pulsar
         // The accumulator is guaranteed to be of the same derived type.
         virtual void Blend(float weight, VolumeSettings* accumulator) = 0;
 
-        // Collect asset GUIDs referenced by this settings object.
         virtual void CollectObjectReferences(array_list<ObjectHandle>&) const {}
 
         // Build a render-thread-safe snapshot. This must be called on the game thread.

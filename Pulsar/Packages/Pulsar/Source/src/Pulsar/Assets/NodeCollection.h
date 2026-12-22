@@ -1,5 +1,6 @@
 #pragma once
 #include <Pulsar/Asset.h>
+#include <ranges>
 #include <Pulsar/SceneObject.h>
 #include <Pulsar/Ticker.h>
 #include <Pulsar/SceneEnvironment.h>
@@ -11,7 +12,7 @@ namespace pulsar
     // 记录一个模板实例化条目，序列化进 NodeCollection
     struct TemplateInstanceInfo
     {
-        ObjectPtr<NodeCollection> Template;
+        RCPtr<NodeCollection> Template;
         array_list<ObjectPtr<Node>> RootNodes; // 该实例展开后的根节点（不序列化，运行时维护）
         // 未来可以加 overrides
     };
@@ -21,23 +22,22 @@ namespace pulsar
         CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::NodeCollection, ObjectBase)
     public:
 
-        ObjectPtr<SceneObject> FindSceneObject(guid_t sceneObjId) const;
-        void RegisterSceneObject(const guid_t& guid, const ObjectPtr<SceneObject>& obj);
-        void ResolveSceneObjectReferences(Object& object) const;
-        void SetSerializationSourceCollectionGuid(const guid_t& guid) { m_serializationSourceCollectionGuid = guid; }
-
-        void Serialize(ser::Archive& s) override;
+        void Serialize(SerializeContext& context) override;
 
         void OnDestroy() override;
 
         const List_sp<ObjectPtr<Node>>& GetRootNodes() const { return m_rootNodes; }
-        const List_sp<ObjectPtr<Node>>& GetNodes() const { return m_nodes; }
+        auto GetNodes() const
+        {
+            return *m_nodes | std::views::transform([](const RCPtr<Node>& node) { return node.Weak(); });
+        }
 
         ObjectPtr<Node> FindNodeByName(index_string name) const;
         ObjectPtr<Node> FindNodeByPath(string_view name) const;
 
         // 返回本次展开的根节点列表
         array_list<ObjectPtr<Node>> CombineFrom(ObjectPtr<NodeCollection> collection);
+        RCPtr<NodeCollection> InstantiateRuntime() const;
 
         // 添加模板实例（记录引用并立即展开节点）
         void AddTemplateInstance(ObjectPtr<NodeCollection> tmpl);
@@ -68,8 +68,6 @@ namespace pulsar
         void RegisterRootNode(const ObjectPtr<Node>& node);
         void UnregisterRootNode(const ObjectPtr<Node>& node);
 
-        const List_sp<ObjectHandle>& GetCollectionHandles() const { return m_collectionHandles; }
-
         void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
 
         // 运行时生命周期
@@ -85,22 +83,12 @@ namespace pulsar
 
         NodeCollection();
     protected:
-        ObjectPtr<Node> BeginNewNode(index_string name = "Node", const ObjectPtr<Node>& parent = nullptr, ObjectFlags flags = 0);
-        void EndNewNode(ObjectPtr<Node> node);
-        ObjectPtr<Node> ConstructNode(index_string name = "Node", guid_t guid = {}, ObjectFlags flags = 0);
-    protected:
         World* m_runtimeWorld = nullptr;
         CORELIB_REFL_DECL_FIELD(m_rootNodes);
         List_sp<ObjectPtr<Node>> m_rootNodes;
 
         CORELIB_REFL_DECL_FIELD(m_nodes);
-        List_sp<ObjectPtr<Node>> m_nodes;
-
-        CORELIB_REFL_DECL_FIELD(m_collectionHandles);
-        List_sp<ObjectHandle> m_collectionHandles;
-
-        hash_map<guid_t, ObjectPtr<SceneObject>> m_guidToNode;
-        guid_t m_serializationSourceCollectionGuid;
+        List_sp<RCPtr<Node>> m_nodes;
 
         // 模板实例列表，序列化进场景文件
         array_list<TemplateInstanceInfo> m_templateInstances;

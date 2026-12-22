@@ -1,14 +1,15 @@
 {
-    "ChannelCount": 3,
-    "CompressedFormat": "HDR_Compressed",
-    "IsCompressedNativeData": true,
-    "Size": {
-        "x": 2048,
-        "y": 1024
+    "Objects": {
+        "1": {
+            "ChannelCount": 3,
+            "CompressedFormat": "HDR_Compressed",
+            "IsCompressedNativeData": true,
+            "Size": {
+                "x": 2048,
+                "y": 1024
+            },
+            "m_originMemory": "8461a31c6941509a9fc8c3013c2272e5"
+        }
     },
-    "m_originMemory": {
-        "Id": "285ae4615640d04b85f48c97fc3e5555",
-        "Offset": 0,
-        "Size": 4374736
-    }
+    "RootObject": 1
 }

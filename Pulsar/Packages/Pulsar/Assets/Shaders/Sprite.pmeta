@@ -1,9 +1,12 @@
 {
-    "ExtraFiles": {},
-    "Guid": "6b9cb9bf19124710a0fc3e5f9882b6b2",
-    "Tags": {},
-    "Type": "pulsar::Shader",
-	"Dependencies": [
-		
-	]
+    "AssetGuid": "6b9cb9bf19124710a0fc3e5f9882b6b2",
+    "Dependencies": [],
+    "Objects": {
+        "1": {
+            "Name": "Sprite",
+            "Type": "pulsar::Shader"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

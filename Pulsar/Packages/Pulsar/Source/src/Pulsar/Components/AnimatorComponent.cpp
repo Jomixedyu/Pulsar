@@ -60,7 +60,7 @@ namespace pulsar
         m_boneMatrices.clear();
     }
 
-    void AnimatorComponent::SetController(ObjectPtr<AnimatorController> ctrl)
+    void AnimatorComponent::SetController(RCPtr<AnimatorController> ctrl)
     {
         m_controller = std::move(ctrl);
         // 编辑器中只重置参数，不自动播放

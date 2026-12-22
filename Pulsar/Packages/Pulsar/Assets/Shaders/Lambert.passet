@@ -1,29 +1,34 @@
 {
-    "$schema": "SbfSchema.json",
-    "Passes": [
-        {
-            "Name": "Forward",
-            "Entry": {
-                "Vertex": "VSMain",
-                "Fragment": "PSMain"
-            },
-            "Features": [
-                "RENDERER_SKINNEDMESH",
-                "FEATURE_ALPHATEST"
+    "Objects": {
+        "1": {
+            "$schema": "SbfSchema.json",
+            "Passes": [
+                {
+                    "Entry": {
+                        "Fragment": "PSMain",
+                        "Vertex": "VSMain"
+                    },
+                    "Features": [
+                        "RENDERER_SKINNEDMESH",
+                        "FEATURE_ALPHATEST"
+                    ],
+                    "GraphicsPipeline": {
+                        "CullMode": "Back",
+                        "ZTestOp": "Less",
+                        "ZWriteEnabled": true
+                    },
+                    "Name": "Forward"
+                }
             ],
-            "GraphicsPipeline": {
-                "CullMode": "Back",
-                "ZWriteEnabled": true,
-                "ZTestOp": "Less"
-            }
+            "Properties": [
+                {
+                    "DefaultValue": "T2D_WHITE",
+                    "Label": "Base Color Map",
+                    "Name": "_BaseColorMap",
+                    "Type": "Texture2D"
+                }
+            ]
         }
-    ],
-    "Properties": [
-        {
-            "Label": "Base Color Map",
-            "Name": "_BaseColorMap",
-            "Type": "Texture2D",
-            "DefaultValue": "T2D_WHITE"
-        }
-    ]
+    },
+    "RootObject": 1
 }

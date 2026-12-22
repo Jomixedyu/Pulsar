@@ -205,6 +205,7 @@ namespace pulsar
         }
 
         instance->OnTerminate();
+        RuntimeObjectManager::Terminate();
 
         // OnTerminate tears down worlds first, and World::OnWorldEnd drains the render
         // queue (completing any in-flight frame) before touching render state. This

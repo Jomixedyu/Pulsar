@@ -1,9 +1,12 @@
 {
-    "ExtraFiles": {},
-    "Guid": "af19ec80b3536f8f84add8ac7a2d1fa4",
-    "Tags": {},
-    "Type": "pulsar::Shader",
-	"Dependencies": [
-		
-	]
+    "AssetGuid": "af19ec80b3536f8f84add8ac7a2d1fa4",
+    "Dependencies": [],
+    "Objects": {
+        "1": {
+            "Name": "PreviewImage",
+            "Type": "pulsar::Shader"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

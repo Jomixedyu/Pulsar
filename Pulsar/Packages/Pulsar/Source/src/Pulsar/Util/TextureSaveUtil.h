@@ -1,7 +1,7 @@
 #pragma once
+#include <vector>
 #include <cstdint>
 #include <string>
-#include <vector>
 
 namespace gfx
 {

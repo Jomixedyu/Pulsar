@@ -335,7 +335,7 @@ namespace pulsared
 
                     auto dialog = mksptr(new RenameDialog("New Asset"));
                     dialog->m_okCallback = [curPath, type](const char* str) {
-                        AssetDatabase::NewAsset(curPath, str, type);
+                        AssetDatabase::CreateAsset(curPath, str, type);
                     };
                     GetEdApp()->ShowModalDialog(dialog);
                 }
@@ -442,26 +442,6 @@ namespace pulsared
                         else
                         {
                             AssetDatabase::DeleteAssets({selectedFile.lock()->AssetPath});
-                        }
-                    }
-                }
-            });
-            menu->AddEntry(entry);
-        }
-        {
-            auto entry = mksptr(new MenuEntryButton("Modified"));
-            entry->CanOperate = hasPathLambda;
-            entry->Action = MenuAction::FromLambda([](const MenuContexts_sp& ctxs) {
-                if (AssetsMenuContext_sp ctx; ctxs && ((ctx = ctxs->FindContext<AssetsMenuContext>())))
-                {
-                    for (auto& item : ctx->SelectedFiles)
-                    {
-                        if (auto file = item.lock())
-                        {
-                            if (!file->IsFolder)
-                            {
-                                AssetDatabase::ReloadAsset(file->AssetMeta->Guid);
-                            }
                         }
                     }
                 }
@@ -656,7 +636,7 @@ namespace pulsared
         Type* assetType = node->GetAssetType();   // null for orphan assets whose type was removed
 
         const string shortName = assetType ? assetType->GetShortName() : "<unknown>";
-        const string typeName  = assetType ? assetType->GetName()      : node->AssetMeta ? node->AssetMeta->Type : "<no meta>";
+        const string typeName  = assetType ? assetType->GetName()      : node->AssetMeta ? node->AssetMeta->GetRootType() : "<no meta>";
 
         auto title = StringUtil::Concat(StringUtil::FriendlyName(node->AssetName), " ( ", StringUtil::FriendlyName(shortName), " ) ");
         ImGui::SeparatorText(title.c_str());

@@ -1,5 +1,5 @@
 #include "Components/Component.h"
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 
 
 #include <Pulsar/Asset.h>
@@ -13,9 +13,12 @@ namespace pulsar
 {
 
 
-    void Component::Serialize(ser::Archive& s)
+    void Component::Serialize(SerializeContext& context)
     {
-        ser::ReadWriteArchiveValue(s, *this);
+        auto node = context.Node;
+        ser::ReadWriteValue(node, *this);
+        ser::Field(node, "Node", m_ownerNode);
+        if (node.IsReading()) m_ownerNodePtr = m_ownerNode.GetPtr();
     }
 
     ObjectPtr<Component> Component::GetMasterComponent() const
@@ -46,10 +49,6 @@ namespace pulsar
 
     void Component::OnTick(Ticker ticker)
     {
-    }
-    Component::Component()
-    {
-        m_flags |= OF_LifecycleManaged;
     }
     string ComponentInfoManager::GetFriendlyComponentName(Type* type)
     {

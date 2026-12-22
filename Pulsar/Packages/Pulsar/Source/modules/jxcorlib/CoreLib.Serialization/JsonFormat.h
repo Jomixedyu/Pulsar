@@ -1,5 +1,5 @@
 #pragma once
-#include "ArchiveValue.h"
+#include "Value.h"
 
 #include <memory>
 #include <string>
@@ -7,6 +7,6 @@
 
 namespace jxcorlib::ser::json
 {
-    std::unique_ptr<ArchiveValue> Parse(std::string_view text);
-    std::string Stringify(const ArchiveValue& value, bool readable = false);
+    std::unique_ptr<Value> Parse(std::string_view text);
+    std::string Stringify(const Value& value, bool readable = false);
 }

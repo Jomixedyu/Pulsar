@@ -24,13 +24,13 @@ namespace pulsar
         Scene();
         virtual ~Scene() override = default;
 
-        void Serialize(ser::Archive& s) override;
+        void Serialize(SerializeContext& context) override;
 
         // Scene 特有：直射光/SkyLight 注册
         void OnAddNode(ObjectPtr<Node> node) override;
         void OnRemoveNode(ObjectPtr<Node> node) override;
 
-        static ObjectPtr<Scene> StaticCreate(string_view name);
+        static RCPtr<Scene> StaticCreate(string_view name);
 
         SceneRuntimeEnvironment* GetRuntimeEnvironment() override { return &m_runtimeEnvironment; }
         SceneSettings* GetSettings() { return m_settings.get(); }

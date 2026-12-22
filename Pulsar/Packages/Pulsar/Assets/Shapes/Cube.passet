@@ -1,23 +1,24 @@
 {
-    "Bounds": {
-        "Extent": {
-            "x": 0.5,
-            "y": 0.5,
-            "z": 0.5
-        },
-        "Origin": {
-            "x": 0.0,
-            "y": 0.0,
-            "z": 0.0
-        },
-        "Sphere": 0.8660253882408142
+    "Objects": {
+        "1": {
+            "Bounds": {
+                "Extent": {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.5
+                },
+                "Origin": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "Sphere": 0.8660253882408142
+            },
+            "MaterialNames": [
+                "lambert1"
+            ],
+            "Sections": "d8a92d0efcef5a50b5f9060e27c478ed"
+        }
     },
-    "MaterialNames": [
-        "lambert1"
-    ],
-    "Sections": {
-        "Id": "2c892b287246324b9a476334f676320d",
-        "Offset": 0,
-        "Size": 1941
-    }
+    "RootObject": 1
 }

@@ -62,7 +62,7 @@ namespace pulsar
         return vert;
     }
 
-    bool TextureCube::EnsureGPUResource()
+    bool TextureCube::UpdateRenderResource()
     {
         if (m_isCreatedGPUResource)
         {
@@ -70,6 +70,7 @@ namespace pulsar
         }
 
         auto* renderThread = Application::GetRenderThread();
+        if (!renderThread || m_width <= 0) return false;
 
         gfx::GFXSamplerConfig sampler{};
         sampler.Filter = GetSamplerFilter();
@@ -89,7 +90,7 @@ namespace pulsar
 
         return true;
     }
-    void TextureCube::DestroyGPUResource()
+    void TextureCube::ReleaseRenderResource()
     {
         if (!m_isCreatedGPUResource)
         {

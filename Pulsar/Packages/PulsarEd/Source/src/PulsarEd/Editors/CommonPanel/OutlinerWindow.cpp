@@ -25,18 +25,6 @@ namespace pulsared
         return ICON_FK_CIRCLE_O;
     }
 
-    static bool _IsDescendantOf(pulsar::Node* ancestor, pulsar::Node* descendant)
-    {
-        if (ancestor == descendant)
-            return true;
-        for (auto& child : *ancestor->GetTransform()->GetChildren())
-        {
-            if (_IsDescendantOf(child->GetNode().GetPtr(), descendant))
-                return true;
-        }
-        return false;
-    }
-
     static void _SetNodeParent(pulsar::Node* node, pulsar::Node* parent)
     {
         auto transform = node->GetTransform();
@@ -44,20 +32,8 @@ namespace pulsared
         auto worldRot = transform->GetWorldRotation();
         auto worldScl = transform->GetWorldScale();
 
-        if (parent)
-        {
-            node->SetParent(pulsar::ObjectPtr<pulsar::Node>::FromHandle(parent->GetObjectHandle()));
-        }
-        else
-        {
-            if (transform->GetParent())
-            {
-                auto collection = node->GetOwnerNodeCollection();
-                transform->SetParent(nullptr);
-                if (collection)
-                    collection->RegisterRootNode(pulsar::ObjectPtr<pulsar::Node>::FromHandle(node->GetObjectHandle()));
-            }
-        }
+        auto target = parent ? pulsar::ObjectPtr<pulsar::Node>::FromHandle(parent->GetObjectHandle()) : nullptr;
+        if (!node->SetParent(target)) return;
 
         transform->SetWorldPosition(worldPos);
         transform->SetWorldRotation(worldRot);
@@ -91,7 +67,7 @@ namespace pulsared
             bool is_prefab_node = node->IsTemplateInstance();
             bool is_inactive = !node->GetIsActive();
 
-            if (node->HasObjectFlags(OF_NoPack))
+            if (node->HasObjectFlags(OF_HideInHierarchy))
             {
                 is_editor_node = true;
                 ImGui::PushStyleColor(ImGuiCol_::ImGuiCol_Text, ImVec4(0.2f, 0.8f, 0.8f, 1.f));
@@ -160,9 +136,7 @@ namespace pulsared
                 if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("OUTLINER_NODE"))
                 {
                     pulsar::Node* dragged = *(pulsar::Node**)payload->Data;
-                    if (dragged && dragged != node.GetPtr()
-                        && dragged->GetOwnerNodeCollection() == node->GetOwnerNodeCollection()
-                        && !_IsDescendantOf(dragged, node.GetPtr()))
+                    if (dragged)
                     {
                         _SetNodeParent(dragged, node.GetPtr());
                     }
@@ -213,7 +187,7 @@ namespace pulsared
             return;
 
         // 直接通过 NodeCollection 实例化 Prefab
-        scene->AddTemplateInstance(prefab);
+        scene->AddTemplateInstance(prefab.Weak());
     }
 
     void OutlinerWindow::OnDrawImGui(float dt)

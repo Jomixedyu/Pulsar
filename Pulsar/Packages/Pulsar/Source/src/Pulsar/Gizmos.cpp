@@ -34,7 +34,7 @@ namespace pulsar
         Context.LinePoints.push_back(b);
     }
 
-    void GizmoPainter::DrawTexture(const Vector3f& worldPos, float size, const ObjectPtr<Texture2D>& texture, const Color4f& tint)
+    void GizmoPainter::DrawTexture(const Vector3f& worldPos, float size, const RCPtr<Texture2D>& texture, const Color4f& tint)
     {
         GizmoIconRequest req{};
         req.WorldPos = worldPos;
@@ -84,6 +84,7 @@ namespace pulsar
     }
     GizmosManager::~GizmosManager()
     {
+        for (const auto& material : m_iconMaterialPool) DestroyObject(material);
     }
 
     void GizmosManager::Initialize()
@@ -166,7 +167,8 @@ namespace pulsar
             // Expand material pool if needed
             while (m_iconMaterialPool.size() < iconRequests.size())
             {
-                auto mat = Material::StaticCreate(m_billboardShader);
+                auto mat = NewObject<Material>(OF_Transient);
+                mat->SetShader(m_billboardShader);
                 mat->EnsureGPUResource();
                 m_iconMaterialPool.push_back(mat);
             }

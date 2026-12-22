@@ -1,7 +1,7 @@
 #pragma once
 #include <CoreLib.Math/Math.h>
 #include <CoreLib/sser.hpp>
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 
 namespace jmath
 {
@@ -102,41 +102,46 @@ namespace pulsar
 // ---- serialization for engine math types (ADL: found via the type's namespace) ----
 namespace jmath
 {
-    inline void ReadWriteArchiveValue(jxcorlib::ser::Archive s, Vector2i& v)
+    inline void ReadWriteValue(jxcorlib::ser::NodeAccessor s, Vector2i& v)
     {
+        if (!s.PrepareObject()) return;
 
-        jxcorlib::ser::ArchiveField(s, "x", v.x);
-        jxcorlib::ser::ArchiveField(s, "y", v.y);
+        jxcorlib::ser::Field(s, "x", v.x);
+        jxcorlib::ser::Field(s, "y", v.y);
 
     }
-    inline void ReadWriteArchiveValue(jxcorlib::ser::Archive s, Vector3f& v)
+    inline void ReadWriteValue(jxcorlib::ser::NodeAccessor s, Vector3f& v)
     {
+        if (!s.PrepareObject()) return;
 
-        jxcorlib::ser::ArchiveField(s, "x", v.x);
-        jxcorlib::ser::ArchiveField(s, "y", v.y);
-        jxcorlib::ser::ArchiveField(s, "z", v.z);
+        jxcorlib::ser::Field(s, "x", v.x);
+        jxcorlib::ser::Field(s, "y", v.y);
+        jxcorlib::ser::Field(s, "z", v.z);
 
     }
-    inline void ReadWriteArchiveValue(jxcorlib::ser::Archive s, Vector4f& v)
+    inline void ReadWriteValue(jxcorlib::ser::NodeAccessor s, Vector4f& v)
     {
+        if (!s.PrepareObject()) return;
 
-        jxcorlib::ser::ArchiveField(s, "x", v.x);
-        jxcorlib::ser::ArchiveField(s, "y", v.y);
-        jxcorlib::ser::ArchiveField(s, "z", v.z);
-        jxcorlib::ser::ArchiveField(s, "w", v.w);
+        jxcorlib::ser::Field(s, "x", v.x);
+        jxcorlib::ser::Field(s, "y", v.y);
+        jxcorlib::ser::Field(s, "z", v.z);
+        jxcorlib::ser::Field(s, "w", v.w);
 
     }
-    inline void ReadWriteArchiveValue(jxcorlib::ser::Archive s, Quat4f& v)
+    inline void ReadWriteValue(jxcorlib::ser::NodeAccessor s, Quat4f& v)
     {
+        if (!s.PrepareObject()) return;
 
-        jxcorlib::ser::ArchiveField(s, "w", v.w);
-        jxcorlib::ser::ArchiveField(s, "x", v.x);
-        jxcorlib::ser::ArchiveField(s, "y", v.y);
-        jxcorlib::ser::ArchiveField(s, "z", v.z);
+        jxcorlib::ser::Field(s, "w", v.w);
+        jxcorlib::ser::Field(s, "x", v.x);
+        jxcorlib::ser::Field(s, "y", v.y);
+        jxcorlib::ser::Field(s, "z", v.z);
 
     }
-    inline void ReadWriteArchiveValue(jxcorlib::ser::Archive s, Matrix4f& v)
+    inline void ReadWriteValue(jxcorlib::ser::NodeAccessor s, Matrix4f& v)
     {
+        if (!s.PrepareObject()) return;
 
         for (int r = 0; r < 4; ++r)
         {
@@ -144,19 +149,20 @@ namespace jmath
             char ky[4] = { 'v', char('1' + r), 'y', '\0' };
             char kz[4] = { 'v', char('1' + r), 'z', '\0' };
             char kw[4] = { 'v', char('1' + r), 'w', '\0' };
-            jxcorlib::ser::ArchiveField(s, kx, v.M[r].x);
-            jxcorlib::ser::ArchiveField(s, ky, v.M[r].y);
-            jxcorlib::ser::ArchiveField(s, kz, v.M[r].z);
-            jxcorlib::ser::ArchiveField(s, kw, v.M[r].w);
+            jxcorlib::ser::Field(s, kx, v.M[r].x);
+            jxcorlib::ser::Field(s, ky, v.M[r].y);
+            jxcorlib::ser::Field(s, kz, v.M[r].z);
+            jxcorlib::ser::Field(s, kw, v.M[r].w);
         }
 
     }
-    inline void ReadWriteArchiveValue(jxcorlib::ser::Archive s, BoxSphereBounds3f& v)
+    inline void ReadWriteValue(jxcorlib::ser::NodeAccessor s, BoxSphereBounds3f& v)
     {
+        if (!s.PrepareObject()) return;
 
-        jxcorlib::ser::ArchiveField(s, "Origin", v.Origin);
-        jxcorlib::ser::ArchiveField(s, "Extent", v.Extent);
-        jxcorlib::ser::ArchiveField(s, "Sphere", v.Radius);
+        jxcorlib::ser::Field(s, "Origin", v.Origin);
+        jxcorlib::ser::Field(s, "Extent", v.Extent);
+        jxcorlib::ser::Field(s, "Sphere", v.Radius);
 
     }
 }

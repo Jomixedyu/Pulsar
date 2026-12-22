@@ -15,16 +15,16 @@ namespace pulsar
         CORELIB_CLASS_ATTR(new AbstractComponentAttribute);
         DECL_OBJECTPTR_SELF
     public:
-        void Serialize(ser::Archive& s) override;
+        void Serialize(SerializeContext& context) override;
         
         ObjectPtr<TransformComponent> FindByName(string_view name) const;
         ObjectPtr<TransformComponent> FindByPath(string_view path) const;
-        SceneObjectPtr<TransformComponent> GetParent() const { return m_parent; }
-        void SetParent(SceneObjectPtr<TransformComponent> parent);
+        ObjectPtr<TransformComponent> GetParent() const { return m_parent; }
+        bool SetParent(ObjectPtr<TransformComponent> parent);
 
-        const List_sp<SceneObjectPtr<TransformComponent>>& GetChildren() const noexcept { return m_children; }
+        const List_sp<ObjectPtr<TransformComponent>>& GetChildren() const noexcept { return m_children; }
         size_t GetChildCount() const noexcept { return m_children->size(); }
-        SceneObjectPtr<TransformComponent> GetChild(int32_t index) const noexcept { return m_children->at(index); }
+        ObjectPtr<TransformComponent> GetChild(int32_t index) const noexcept { return m_children->at(index); }
 
         void SetPosition(Vector3f value) { m_position = value; MakeTransformChanged(); }
         Vector3f GetPosition() const noexcept { return m_position; }
@@ -82,11 +82,11 @@ namespace pulsar
         CORELIB_REFL_DECL_FIELD(m_rotation, new DebugPropertyAttribute, new ReadOnlyPropertyAttribute);
         Quat4f m_rotation{};
 
-        CORELIB_REFL_DECL_FIELD(m_children, new HidePropertyAttribute);
-        List_sp<SceneObjectPtr<TransformComponent>> m_children{};
+        CORELIB_REFL_DECL_FIELD(m_children, new HidePropertyAttribute, new NoSerializableAttribtue);
+        List_sp<ObjectPtr<TransformComponent>> m_children{};
 
         CORELIB_REFL_DECL_FIELD(m_parent, new HidePropertyAttribute);
-        SceneObjectPtr<TransformComponent> m_parent{};
+        ObjectPtr<TransformComponent> m_parent{};
     };
     DECL_PTR(TransformComponent);
 }

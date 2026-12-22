@@ -26,6 +26,7 @@ namespace pulsar
     public:
         AnimationTrackType TrackType = AnimationTrackType::Transform;
         string Name;
+        BulkDataId DataId = BulkDataId::create_new();
     };
     CORELIB_DECL_SHORTSPTR(AnimationTrack);
 
@@ -63,7 +64,7 @@ namespace pulsar
     public:
         using ThisClass = AnimationClip;
 
-        static ObjectPtr<AnimationClip> StaticCreate(
+        static RCPtr<AnimationClip> StaticCreate(
             string_view name,
             float duration,
             float fps,
@@ -75,7 +76,7 @@ namespace pulsar
 
         SPtr<TransformAnimationTrack> FindTransformTrack(const string& targetName) const;
 
-        void Serialize(ser::Archive& s) override;
+        void Serialize(SerializeContext& context) override;
 
     private:
         float m_duration = 0.f;

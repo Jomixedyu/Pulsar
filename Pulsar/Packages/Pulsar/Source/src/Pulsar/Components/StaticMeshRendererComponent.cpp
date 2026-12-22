@@ -17,7 +17,7 @@ namespace pulsar
     {
         // Game thread: resolve material assets to render proxies, falling back
         // to the Error material for null / invalid entries.
-        array_list<std::shared_ptr<MaterialProxy>> ResolveMaterialProxies(const array_list<ObjectPtr<Material>>& materials)
+        array_list<std::shared_ptr<MaterialProxy>> ResolveMaterialProxies(const array_list<RCPtr<Material>>& materials)
         {
             array_list<std::shared_ptr<MaterialProxy>> result;
             result.reserve(materials.size());
@@ -204,18 +204,18 @@ namespace pulsar
         return BoxSphereBounds3f{box, sphere};
     }
 
-    void StaticMeshRendererComponent::SetStaticMesh(ObjectPtr<StaticMesh> staticMesh)
+    void StaticMeshRendererComponent::SetStaticMesh(RCPtr<StaticMesh> staticMesh)
     {
         m_staticMesh = std::move(staticMesh);
 
         OnMeshChanged();
     }
-    ObjectPtr<Material> StaticMeshRendererComponent::GetMaterial(int index) const
+    RCPtr<Material> StaticMeshRendererComponent::GetMaterial(int index) const
     {
         return m_materials->at(index);
     }
 
-    void StaticMeshRendererComponent::SetMaterial(int index, ObjectPtr<Material> material)
+    void StaticMeshRendererComponent::SetMaterial(int index, RCPtr<Material> material)
     {
         if (index >= m_materials->size())
         {
@@ -227,7 +227,7 @@ namespace pulsar
 
         OnMaterialChanged();
     }
-    size_t StaticMeshRendererComponent::AddMaterial(ObjectPtr<Material> material)
+    size_t StaticMeshRendererComponent::AddMaterial(RCPtr<Material> material)
     {
         ResizeMaterials(m_materials->size() + 1);
         if (material)
@@ -393,7 +393,7 @@ namespace pulsar
         base::OnNotifyObserver(inDependency, msg);
         if (EnumHasFlag(msg, DependencyObjectState::Modified))
         {
-            ObjectPtrBase obj = inDependency;
+            ObjectPtrBase obj(inDependency);
             if (!obj) return;
             if (obj->GetType() == cltypeof<Material>())
             {

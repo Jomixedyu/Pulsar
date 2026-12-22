@@ -9,7 +9,7 @@ namespace pulsared
         static constexpr string_view Name = "PULSARED_DRAG_SCENEOBJECT";
         Type* Type{};
         ObjectHandle Handle;
-        AssetLocalId LocalId;
+        guid_t LocalId;
     };
 
     struct AssetObjectDragInfo

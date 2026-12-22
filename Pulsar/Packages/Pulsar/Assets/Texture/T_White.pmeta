@@ -1,8 +1,12 @@
 {
+    "AssetGuid": "21087b111160aa48a1dcf6ca211d50da",
     "Dependencies": [],
-    "ExtraFiles": {},
-    "Guid": "21087b111160aa48a1dcf6ca211d50da",
-    "Tags": {},
-    "Type": "pulsar::Texture2D",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "T_White",
+            "Type": "pulsar::Texture2D"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

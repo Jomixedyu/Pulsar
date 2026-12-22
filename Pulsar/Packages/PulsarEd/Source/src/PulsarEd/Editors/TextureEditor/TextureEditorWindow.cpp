@@ -5,7 +5,6 @@
 #include "Pulsar/Assets/Shader.h"
 #include "Pulsar/Assets/DisplayEncodingSettings.h"
 #include "Pulsar/Assets/NodeCollection.h"
-#include "Pulsar/Assets/VolumeProfile.h"
 #include "Pulsar/Components/CameraComponent.h"
 #include "Pulsar/Components/VolumeComponent.h"
 #include "Pulsar/Node.h"
@@ -36,11 +35,11 @@ namespace pulsared
         m_createDirectionalLight = false;
         base::OnOpen();
 
-        ObjectPtr<Texture> tex = cast<Texture>(m_assetObject);
-        tex->EnsureGPUResource();
+        RCPtr<Texture> tex = cast<Texture>(m_assetObject);
 
         auto shader = AssetManager::Get()->LoadAsset<Shader>("Pulsar/Shaders/PreviewImage");
-        m_previewMaterial = Material::StaticCreate(shader);
+        m_previewMaterial = NewObject<Material>(OF_Transient);
+        m_previewMaterial->SetShader(shader);
         m_previewMaterial->SetTexture("_Image", tex);
 
         int32_t flags{};
@@ -57,11 +56,11 @@ namespace pulsared
             auto volumeNode = world->GetResidentScene()->NewNode("Display Encoding Volume");
             auto volumeComponent = volumeNode->AddComponent<VolumeComponent>();
             volumeComponent->SetIsGlobal(true);
-            auto profile = NewAsset<VolumeProfile>();
-            profile->GetEffects()->push_back(mksptr(new DisplayEncodingSettings()));
-            volumeComponent->SetProfile(profile);
+            m_previewProfile = NewObject<VolumeProfile>(OF_Transient);
+            m_previewProfile->GetEffects()->push_back(mksptr(new DisplayEncodingSettings()));
+            volumeComponent->SetProfile(m_previewProfile);
 
-            m_previewPipeline = NewAsset<ViewPipelineSettings>();
+            m_previewPipeline = NewObject<ViewPipelineSettings>(OF_Transient);
             auto feature = mksptr(new FullScreenRenderFeatureSettings());
             feature->m_material = m_previewMaterial;
             m_previewPipeline->GetFeatures()->push_back(feature);
@@ -74,9 +73,10 @@ namespace pulsared
     {
         if (m_world)
             m_world->GetCurrentCamera()->SetViewPipelineSettings(nullptr);
-        m_previewMaterial.Reset();
-        m_previewPipeline.Reset();
         base::OnClose();
+        DestroyObject(m_previewPipeline);
+        DestroyObject(m_previewMaterial);
+        DestroyObject(m_previewProfile);
     }
 
     void TextureEditorWindow::OnRefreshMenuContexts()
@@ -181,7 +181,7 @@ namespace pulsared
 
     void TextureEditorWindow::OnDrawAssetPreviewUI(float dt)
     {
-        ObjectPtr<Texture> tex = cast<Texture>(m_assetObject);
+        RCPtr<Texture> tex = cast<Texture>(m_assetObject);
         auto width = tex->GetWidth();
         auto height = tex->GetHeight();
 
@@ -300,15 +300,15 @@ namespace pulsared
     {
         base::OnDrawAssetPropertiesUI(dt);
 
-        ObjectPtr<Texture> tex = cast<Texture>(m_assetObject);
+        RCPtr<Texture> tex = cast<Texture>(m_assetObject);
         const auto texSize = tex->GetSize2df();
 
         if (PImGui::PropertyGroup("Texture"))
         {
             bool changed = PImGui::ObjectFieldProperties(
-                BoxingObjectPtrBase::StaticType(),
+                BoxingRCPtrBase::StaticType(),
                 m_assetObject->GetType(),
-                mkbox(ObjectPtrBase(m_assetObject.GetHandle())).get(),
+                mkbox(static_cast<const RCPtrBase&>(m_assetObject)).get(),
                 m_assetObject.GetPtr());
 
 

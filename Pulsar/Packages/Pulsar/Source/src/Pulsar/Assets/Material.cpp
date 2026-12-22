@@ -1,5 +1,5 @@
 #include "Assets/Material.h"
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 #include "Application.h"
 #include "Assets/Texture2D.h"
 #include "BuiltinAsset.h"
@@ -29,9 +29,9 @@ namespace pulsar
         DestroyGPUResource();
     }
 
-    ObjectPtr<Material> Material::StaticCreate(const ObjectPtr<Shader>& shader, string_view name)
+    RCPtr<Material> Material::StaticCreate(const RCPtr<Shader>& shader, string_view name)
     {
-        auto material = NewAsset<Material>();
+        auto material = NewObject<Material>();
         material->SetName(name);
         auto s = shader;
         if (!s)
@@ -99,7 +99,7 @@ namespace pulsar
         // 收集 Sheet 中的纹理引用
         for (const auto& [name, value] : m_sheet.GetAllProperties())
         {
-            ObjectPtr<Texture> tex;
+            RCPtr<Texture> tex;
             if (m_sheet.GetTexture(name, tex) && tex)
             {
                 out.push_back(tex.GetHandle());
@@ -121,20 +121,20 @@ namespace pulsar
         SubmitParameters(true);
     }
 
-    void Material::Serialize(ser::Archive& s)
+    void Material::Serialize(SerializeContext& context)
     {
-        base::Serialize(s);
-        if (s.IsWriting())
+        auto node = context.Node;
+        if (node.IsWriting())
         {
-            ser::ArchiveField(s, "Shader", m_shader);
+            ser::Field(node, "Shader", m_shader);
         }
 
-        ser::ArchiveField(s, "Features", m_activeFeatures);
-        ser::ArchiveField(s, "Queue", m_queue);
+        ser::Field(node, "Features", m_activeFeatures);
+        ser::Field(node, "Queue", m_queue);
 
         // Only explicit overrides are persisted: m_sheet also holds the defaults
         // resolved from ShaderConfig, and those must keep following the shader.
-        if (s.IsWriting())
+        if (node.IsWriting())
         {
             ShaderPropertySheet overrides;
             for (const auto& name : m_parameterOverrides)
@@ -142,12 +142,12 @@ namespace pulsar
                 if (const auto* property = m_sheet.FindProperty(name))
                     overrides.SetProperty(name, *property);
             }
-            ser::ArchiveField(s, "Parameters", overrides);
+            ser::Field(node, "Parameters", overrides);
         }
         else
         {
             ShaderPropertySheet overrides;
-            if (ser::ArchiveField(s, "Parameters", overrides))
+            if (ser::Field(node, "Parameters", overrides))
             {
                 for (const auto& [name, property] : overrides.GetAllProperties())
                 {
@@ -158,27 +158,27 @@ namespace pulsar
         }
 
         // graphics pipeline override: only overridden fields are stored
-        if (s.IsWriting())
+        if (node.IsWriting())
         {
             if (m_graphicsPipelineOverride && m_graphicsPipelineOverrideFields && !m_graphicsPipelineOverrideFields->IsEmpty())
             {
-                auto graphicsPipelineOverride = s.Field("GraphicsPipelineOverride");
-                graphicsPipelineOverride.Object();
+                auto graphicsPipelineOverride = node.Field("GraphicsPipelineOverride");
+                graphicsPipelineOverride.PrepareObject();
                 for (const auto& path : *m_graphicsPipelineOverrideFields->Paths)
                 {
                     auto fieldName = path;
                     if (auto field = m_graphicsPipelineOverride->GetType()->GetFieldInfo(fieldName))
                     {
                         auto fieldValue = field->GetValue(m_graphicsPipelineOverride.get());
-                        ser::ArchiveField(graphicsPipelineOverride, fieldName, fieldValue, field->GetFieldType());
+                        ser::Field(graphicsPipelineOverride, fieldName, fieldValue, field->GetFieldType());
                     }
                 }
             }
         }
         else
         {
-            auto graphicsPipelineOverride = s.Field("GraphicsPipelineOverride");
-            if (graphicsPipelineOverride.Object())
+            auto graphicsPipelineOverride = node.Field("GraphicsPipelineOverride");
+            if (graphicsPipelineOverride.PrepareObject())
             {
                 auto names = graphicsPipelineOverride.GetFieldNames();
                 if (!names.empty())
@@ -191,7 +191,7 @@ namespace pulsar
                         {
                             SPtr<jxcorlib::Object> fieldValue;
                             auto fieldArchive = graphicsPipelineOverride.Field(key);
-                            if (fieldArchive.IsValid() && ser::ReadWriteArchiveValue(fieldArchive, fieldValue, field->GetFieldType()))
+                            if (fieldArchive.IsValid() && ser::ReadWriteValue(fieldArchive, fieldValue, field->GetFieldType()))
                             {
                                 field->SetValue(m_graphicsPipelineOverride.get(), fieldValue);
                                 m_graphicsPipelineOverrideFields->Paths->push_back(key);
@@ -202,15 +202,20 @@ namespace pulsar
             }
         }
 
-        if (s.IsReading())
+        if (node.IsReading())
         {
-            ObjectPtr<Shader> shader;
-            if (ser::ArchiveField(s, "Shader", shader))
+            RCPtr<Shader> shader;
+            if (ser::Field(node, "Shader", shader))
             {
-                SetShader(shader);
+                m_shader = shader;
             }
-            RuntimeObjectManager::RebuildMessageBox(this);
         }
+    }
+
+    void Material::PostLoad()
+    {
+        base::PostLoad();
+        SetShader(m_shader);
     }
 
 #pragma region MaterialParameters
@@ -230,7 +235,7 @@ namespace pulsar
         m_isDirtyParameter = true;
     }
 
-    void Material::SetTexture(const index_string& name, const ObjectPtr<Texture>& value)
+    void Material::SetTexture(const index_string& name, const RCPtr<Texture>& value)
     {
         const auto propertyName = name.to_string();
         m_sheet.SetTexture(propertyName, value);
@@ -295,9 +300,9 @@ namespace pulsar
         return {};
     }
 
-    ObjectPtr<Texture> Material::GetTexture(const index_string& name)
+    RCPtr<Texture> Material::GetTexture(const index_string& name)
     {
-        ObjectPtr<Texture> tex;
+        RCPtr<Texture> tex;
         if (m_sheet.GetTexture(name.to_string(), tex))
             return tex;
         return {};
@@ -315,7 +320,6 @@ namespace pulsar
         ApplyShaderDefaults();
 
         // 游戏线程：把 sheet 解析成渲染线程专用快照（纹理->句柄、常量纯值）。
-        // 纹理的 EnsureGPUResource 在此（游戏线程）触发，渲染线程不再触碰资产。
         RebuildRenderData();
 
         // 把新参数快照喂给渲染线程的 proxy；proxy 会更新自身快照并刷新所有就绪 binding。
@@ -390,7 +394,7 @@ namespace pulsar
         }
     }
 
-    ObjectPtr<Shader> Material::GetShader() const
+    RCPtr<Shader> Material::GetShader() const
     {
         return m_shader;
     }
@@ -454,7 +458,7 @@ namespace pulsar
         m_renderData = ShaderPropertySync::BuildRenderData(m_sheet);
     }
 
-    void Material::SetShader(ObjectPtr<Shader> value)
+    void Material::SetShader(RCPtr<Shader> value)
     {
         m_shader = std::move(value);
 

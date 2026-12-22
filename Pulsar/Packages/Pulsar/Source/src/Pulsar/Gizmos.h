@@ -20,7 +20,7 @@ namespace pulsar
         Vector3f WorldPos;
         float Size = 1.0f;
         Color4f Tint = Color4f{1, 1, 1, 1};
-        ObjectPtr<class Texture2D> Texture;
+        RCPtr<class Texture2D> Texture;
     };
 
     struct GizmoContext
@@ -44,7 +44,7 @@ namespace pulsar
         void DrawLines(const StaticMeshVertex* points, size_t count);
         void DrawLine(const StaticMeshVertex& a, const StaticMeshVertex& b);
 
-        void DrawTexture(const Vector3f& worldPos, float size, const ObjectPtr<class Texture2D>& texture, const Color4f& tint = Color4f{1, 1, 1, 1});
+        void DrawTexture(const Vector3f& worldPos, float size, const RCPtr<class Texture2D>& texture, const Color4f& tint = Color4f{1, 1, 1, 1});
 
         // Preset wireframe shapes. Caller supplies a localToWorld matrix (scale bakes in
         // radius / half-size); the unit geometry is transformed internally.
@@ -91,8 +91,8 @@ namespace pulsar
     private:
         SPtr<LineRenderObject> m_lineRenderObject;
         SPtr<class GizmoIconBatchRenderObject> m_iconBatchRenderObject;
-        ObjectPtr<class Shader> m_billboardShader;
-        array_list<ObjectPtr<class Material>> m_iconMaterialPool;
+        RCPtr<class Shader> m_billboardShader;
+        array_list<RCPtr<class Material>> m_iconMaterialPool;
         class World* m_world = nullptr;
     };
 }

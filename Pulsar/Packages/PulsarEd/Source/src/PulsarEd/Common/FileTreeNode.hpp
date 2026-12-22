@@ -21,8 +21,6 @@ namespace pulsared
         string AssetName;
         string AssetPath;
         bool IsFolder;
-        bool IsPhysicsFile;
-        bool IsCreated;
 
         bool Valid;
         std::weak_ptr<T> Parent;
@@ -124,7 +122,7 @@ namespace pulsared
             newChild->AssetName = name;
             newChild->AssetPath = AssetPath + "/" + string{name};
             newChild->Parent = sharedthis::shared_from_this();
-            newChild->PhysicsPath = PhysicsPath / name;
+            newChild->PhysicsPath = PhysicsPath / jxcorlib::StrToU8Path(name);
             Children.push_back(newChild);
             Sort();
             return newChild;
@@ -136,7 +134,7 @@ namespace pulsared
             newChild->Parent = sharedthis::shared_from_this();
             newChild->AssetName = name;
             newChild->AssetPath = AssetPath + "/" + string{name};
-            newChild->PhysicsPath = PhysicsPath / jxcorlib::PathToU8Str(string{name} + string{ext});
+            newChild->PhysicsPath = PhysicsPath / jxcorlib::StrToU8Path(string{name} + string{ext});
             Children.push_back(newChild);
             Sort();
             return newChild;

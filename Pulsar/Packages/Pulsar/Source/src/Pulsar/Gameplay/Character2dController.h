@@ -47,7 +47,7 @@ namespace pulsar
         SpriteAnimationClip* GetCurrentClip() const;
 
         CORELIB_REFL_DECL_FIELD(m_material);
-        ObjectPtr<Material> m_material;
+        RCPtr<Material> m_material;
 
         CORELIB_REFL_DECL_FIELD(m_idleClip);
         SPtr<SpriteAnimationClip> m_idleClip;

@@ -12,6 +12,7 @@ namespace pulsar
 
     public:
         VolumeComponent();
+        void Serialize(SerializeContext& context) override;
 
         void BeginComponent() override;
         void EndComponent() override;
@@ -25,8 +26,8 @@ namespace pulsar
         int GetPriority() const { return m_priority; }
         void SetPriority(int value) { m_priority = value; }
 
-        const ObjectPtr<VolumeProfile>& GetProfile() const { return m_profile; }
-        void SetProfile(const ObjectPtr<VolumeProfile>& profile);
+        const RCPtr<VolumeProfile>& GetProfile() const { return m_profile; }
+        void SetProfile(const RCPtr<VolumeProfile>& profile);
 
         // Returns the effective box extent from the attached Node's Transform scale.
         // If the Node has no Transform, returns Vector3f::one().
@@ -54,8 +55,8 @@ namespace pulsar
         CORELIB_REFL_DECL_FIELD(m_priority);
         int m_priority = 0;
 
-        CORELIB_REFL_DECL_FIELD(m_profile);
-        ObjectPtr<VolumeProfile> m_profile;
+        CORELIB_REFL_DECL_FIELD(m_profile, new NoSerializableAttribtue);
+        RCPtr<VolumeProfile> m_profile;
 
 
     };

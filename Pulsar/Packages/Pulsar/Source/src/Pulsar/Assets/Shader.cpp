@@ -1,5 +1,5 @@
 #include "Assets/Shader.h"
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 
 #include <Pulsar/Assets/Shader.h>
 #include <Pulsar/Application.h>
@@ -16,9 +16,9 @@ namespace pulsar
 {
     using namespace std;
 
-    ObjectPtr<Shader> Shader::StaticCreate(string_view name)
+    RCPtr<Shader> Shader::StaticCreate(string_view name)
     {
-        auto self = NewAsset<Shader>();
+        auto self = NewObject<Shader>();
         self->SetName(name);
 
         return self;
@@ -29,13 +29,19 @@ namespace pulsar
         init_sptr_member(m_config);
     }
 
-    void Shader::Serialize(ser::Archive& s)
+    void Shader::Serialize(SerializeContext& context)
     {
-        // the ShaderConfig lives at the asset root; symmetric so saves round-trip
-        // (a save with an unloaded/empty config must never wipe the file)
-        ser::ReadWriteArchiveValue(s, *m_config);
-        if (s.IsReading())
-            m_configDirty = true;
+        auto node = context.Node;
+        if (node.IsWriting())
+        {
+            ser::ReadWriteValue(node, *m_config);
+            return;
+        }
+        auto config = mksptr(new ShaderConfig());
+        ser::ReadWriteValue(node, *config);
+        if (node.HasError()) return;
+        m_config = std::move(config);
+        m_configDirty = true;
     }
     void Shader::OnDestroy()
     {

@@ -31,14 +31,14 @@ namespace pulsar
             Type = ShaderPropertyType::Float4;
         }
 
-        void SetValue(const ObjectPtr<Texture>& value)
+        void SetValue(const RCPtr<Texture>& value)
         {
             Value = value;
             Type = ShaderPropertyType::Texture2D;
         }
 
     private:
-        std::variant<int, float, Vector4f, ObjectPtr<Texture>> Value;
+        std::variant<int, float, Vector4f, RCPtr<Texture>> Value;
 
     public:
         int AsInt() const
@@ -54,9 +54,9 @@ namespace pulsar
             return std::get<Vector4f>(Value);
         }
 
-        ObjectPtr<Texture> AsTexture2D() const
+        RCPtr<Texture> AsTexture2D() const
         {
-            return std::get<ObjectPtr<Texture>>(Value);
+            return std::get<RCPtr<Texture>>(Value);
         }
         int GetDataSize() const
         {

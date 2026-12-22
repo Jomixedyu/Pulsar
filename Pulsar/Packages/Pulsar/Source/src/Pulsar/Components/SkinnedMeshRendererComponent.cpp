@@ -22,7 +22,7 @@ namespace pulsar
     {
         // Game thread: resolve material assets to render proxies, falling back
         // to the Error material for null / invalid entries.
-        array_list<std::shared_ptr<MaterialProxy>> ResolveMaterialProxies(const array_list<ObjectPtr<Material>>& materials)
+        array_list<std::shared_ptr<MaterialProxy>> ResolveMaterialProxies(const array_list<RCPtr<Material>>& materials)
         {
             array_list<std::shared_ptr<MaterialProxy>> result;
             result.reserve(materials.size());
@@ -481,14 +481,14 @@ namespace pulsar
         }
     }
 
-    void SkinnedMeshRendererComponent::SetSkinnedMesh(const ObjectPtr<SkinnedMesh>& mesh)
+    void SkinnedMeshRendererComponent::SetSkinnedMesh(const RCPtr<SkinnedMesh>& mesh)
     {
         m_skinnedMesh = mesh;
         RebuildBoneReferences();
         OnMeshChanged();
     }
 
-    void SkinnedMeshRendererComponent::SetRoot(SceneObjectPtr<TransformComponent> root)
+    void SkinnedMeshRendererComponent::SetRoot(ObjectPtr<TransformComponent> root)
     {
         m_root = std::move(root);
         RebuildBoneReferences();
@@ -500,19 +500,19 @@ namespace pulsar
             m_renderObject->UploadBoneMatrices(boneMatrices);
     }
 
-    ObjectPtr<Material> SkinnedMeshRendererComponent::GetMaterial(int index) const
+    RCPtr<Material> SkinnedMeshRendererComponent::GetMaterial(int index) const
     {
         return m_materials->at(index);
     }
 
-    void SkinnedMeshRendererComponent::SetMaterial(int index, ObjectPtr<Material> material)
+    void SkinnedMeshRendererComponent::SetMaterial(int index, RCPtr<Material> material)
     {
         if (index >= (int)m_materials->size()) return;
         m_materials->at(index) = std::move(material);
         OnMaterialChanged();
     }
 
-    size_t SkinnedMeshRendererComponent::AddMaterial(ObjectPtr<Material> material)
+    size_t SkinnedMeshRendererComponent::AddMaterial(RCPtr<Material> material)
     {
         ResizeMaterials(m_materials->size() + 1);
         if (material) SetMaterial((int)m_materialsSize - 1, material);
@@ -596,7 +596,7 @@ namespace pulsar
     {
         if (!m_bones)
         {
-            m_bones = mksptr(new List<SceneObjectPtr<TransformComponent>>);
+            m_bones = mksptr(new List<ObjectPtr<TransformComponent>>);
         }
         m_bones->clear();
 
@@ -614,7 +614,7 @@ namespace pulsar
         for (int i = 0; i < (int)skeletonBones.size(); ++i)
         {
             const auto& bone = skeletonBones[i];
-            SceneObjectPtr<TransformComponent> resolvedBone;
+            ObjectPtr<TransformComponent> resolvedBone;
             if (sceneRoot)
             {
                 if (i == rootBoneIndex)
@@ -623,10 +623,10 @@ namespace pulsar
                 }
                 else if (!bone.Path.empty())
                 {
-                    resolvedBone = SceneObjectPtr<TransformComponent>(sceneRoot->FindByPath(bone.Path));
+                    resolvedBone = ObjectPtr<TransformComponent>(sceneRoot->FindByPath(bone.Path));
                     if (!resolvedBone)
                     {
-                        resolvedBone = SceneObjectPtr<TransformComponent>(sceneRoot->FindByName(bone.Name));
+                        resolvedBone = ObjectPtr<TransformComponent>(sceneRoot->FindByName(bone.Name));
                         if (resolvedBone)
                         {
                             logDetail += "[" + bone.Name + "] FindByPath('" + bone.Path + "') failed, fallback FindByName succeeded; ";
@@ -639,7 +639,7 @@ namespace pulsar
                 }
                 else
                 {
-                    resolvedBone = SceneObjectPtr<TransformComponent>(sceneRoot->FindByName(bone.Name));
+                    resolvedBone = ObjectPtr<TransformComponent>(sceneRoot->FindByName(bone.Name));
                     if (!resolvedBone)
                     {
                         logDetail += "[" + bone.Name + "] FindByName failed (no path); ";

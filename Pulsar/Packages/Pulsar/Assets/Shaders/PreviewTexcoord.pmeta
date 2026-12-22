@@ -1,7 +1,12 @@
 {
-    "ExtraFiles": [],
-    "Guid": "e3c8a1b2f4d5402e9a7c6e5d3b8f1a0c",
-    "Tags": {},
-    "Type": "pulsar::Shader",
-    "Dependencies": []
+    "AssetGuid": "e3c8a1b2f4d5402e9a7c6e5d3b8f1a0c",
+    "Dependencies": [],
+    "Objects": {
+        "1": {
+            "Name": "PreviewTexcoord",
+            "Type": "pulsar::Shader"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

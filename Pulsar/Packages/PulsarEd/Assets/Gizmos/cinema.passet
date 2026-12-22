@@ -1,14 +1,15 @@
 {
-    "ChannelCount": 4,
-    "CompressedFormat": "ColorSRGBA_Compressed",
-    "IsCompressedNativeData": true,
-    "Size": {
-        "x": 256,
-        "y": 256
+    "Objects": {
+        "1": {
+            "ChannelCount": 4,
+            "CompressedFormat": "ColorSRGBA_Compressed",
+            "IsCompressedNativeData": true,
+            "Size": {
+                "x": 256,
+                "y": 256
+            },
+            "m_originMemory": "87b5d23ce5d75382bac46711ae027b64"
+        }
     },
-    "m_originMemory": {
-        "Id": "b03e465eefa343448b2d18dfd90e4a7f",
-        "Offset": 0,
-        "Size": 4581
-    }
+    "RootObject": 1
 }

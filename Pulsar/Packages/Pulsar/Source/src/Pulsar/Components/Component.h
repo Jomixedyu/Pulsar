@@ -54,7 +54,7 @@ namespace pulsar
         CORELIB_CLASS_ATTR(new AbstractComponentAttribute);
         DECL_OBJECTPTR_SELF
     public:
-        virtual void Serialize(ser::Archive& s) override;
+        virtual void Serialize(SerializeContext& context) override;
         [[always_inline]] ObjectPtr<Node> GetNode() const noexcept { return m_ownerNode; }
         [[always_inline]] Node* GetNodePtr() const noexcept { return m_ownerNodePtr; }
         ObjectPtr<Component> GetMasterComponent() const;
@@ -86,8 +86,6 @@ namespace pulsar
     public:
         // ITickable interface
         void OnTick(Ticker ticker) override;
-    public:
-        Component();
     private:
         ObjectPtr<Component> m_masterComponent;
         ObjectPtr<Node> m_ownerNode;

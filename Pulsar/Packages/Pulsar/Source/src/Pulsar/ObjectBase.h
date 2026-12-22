@@ -11,12 +11,12 @@
 #include <Pulsar/EngineMath.h>
 #include <unordered_map>
 
-namespace jxcorlib::ser { class Archive; }
+namespace jxcorlib::ser { class NodeAccessor; }
 #include <unordered_set>
 #include <CoreLib/IndexString.h>
 #include <CoreLib/sser.hpp>
 #include "Assembly.h"
-#include <CoreLib.Serialization/Archive.h>
+#include <CoreLib.Serialization/NodeAccessor.h>
 
 #define WITH_EDITOR
 
@@ -30,7 +30,13 @@ using Class##_ref = ::pulsar::ObjectPtr<Class>;
 
 namespace pulsar
 {
-    using AssetLocalId = guid_t;
+    class Asset;
+    class SerializeContext;
+    class ObjectBase;
+    template<typename T, bool Strong> class BasicObjectPtr;
+    template<typename T> using ObjectPtr = BasicObjectPtr<T, false>;
+    template<typename T> using RCPtr = BasicObjectPtr<T, true>;
+    using AssetLocalId = uint64_t;
 
     struct ObjectHandle
     {
@@ -134,9 +140,9 @@ namespace pulsar
         OF_NoFlag           = 0,
         OF_Transient        = 1 << 1,
         OF_Instantiable     = 1 << 2,
-        OF_NoPack           = 1 << 3,
-        OF_LifecycleManaged = 1 << 4,
+        OF_HideInHierarchy  = 1 << 3,
         OF_Preview          = 1 << 5,
+        OF_Destroying       = 1 << 6,
     };
 
     enum class DependencyObjectState
@@ -163,17 +169,18 @@ namespace pulsar
         CORELIB_CLASS_ATTR(new AssetIconAttribute("PulsarEd/Icons/object.png"))
     public:
         ObjectBase();
-        ~ObjectBase() noexcept override;
+        ~ObjectBase() noexcept override = default;
     public:
         [[always_inline]] ObjectHandle GetObjectHandle() const noexcept { return this->m_objectHandle; }
     public:
-        void Construct();
         virtual void PostEditChange(FieldInfo* info);
 
         // Symmetric serialization: the default walks reflection-declared fields;
         // override for binary blobs, references, or version migration.
-        virtual void Serialize(ser::Archive& s);
+        virtual void Serialize(SerializeContext& context);
         virtual void CollectObjectReferences(array_list<ObjectHandle>& references) const;
+        virtual void PostLoad() {}
+        guid_t GetAssetGuid() const noexcept;
     public:
         index_string GetIndexName() const noexcept { return m_name; }
         void         SetIndexName(index_string name) noexcept;
@@ -181,29 +188,21 @@ namespace pulsar
         void         SetName(string_view name) noexcept;
         ObjectFlags  GetObjectFlags() const noexcept { return m_flags; }
         bool         HasObjectFlags(ObjectFlags flags) const noexcept { return m_flags & flags;}
-        void         SetObjectFlags(ObjectFlags flags) noexcept { m_flags = flags; }
-        bool         IsTransientObject() const noexcept { return m_flags & OF_Transient; }
+        bool         IsPersistent() const noexcept;
 
         virtual void OnNotifyObserver(ObjectHandle inDependency, DependencyObjectState msg);
 
         virtual void GetSubscribeObserverHandles(array_list<ObjectHandle>& out) {}
         void RebuildObserver();
     protected:
-        virtual void OnConstruct();
+        void SetObjectFlags(ObjectFlags flags) noexcept { m_flags = flags; }
         virtual void OnDestroy();
-
-    protected:
         void SendOuterDependencyMsg(DependencyObjectState msg) const;
 
-    protected:
-        virtual void Destroy();
-        // base class 24
         index_string m_name;         // 8
-        ObjectHandle m_objectHandle; // 16
-
-    protected:
         ObjectFlags  m_flags{};      // 8
-    public:
+    private:
+        ObjectHandle m_objectHandle; // 8
     };
 
     inline constexpr int kSizeObjectBase = sizeof(ObjectBase);
@@ -213,15 +212,7 @@ namespace pulsar
         friend class RuntimeObjectManager;
 
         ObjectBase* Pointer{};
-        int Counter{};
-
-        int RefCount() const noexcept { return Counter; }
-        void Incref() { ++Counter; }
-        int Decref()
-        {
-            --Counter;
-            return Counter;
-        }
+        ObjectHandle Handle{};
         [[always_inline]] ObjectBase* Get() const
         {
             return Pointer;
@@ -230,6 +221,11 @@ namespace pulsar
         {
             Pointer = nullptr;
         }
+    private:
+        template<bool> friend class BasicObjectPtrBase;
+        size_t m_strongCount = 0;
+        void AddStrong() noexcept { ++m_strongCount; }
+        void ReleaseStrong() noexcept;
     };
 
     struct RuntimeObjectInfo
@@ -237,6 +233,7 @@ namespace pulsar
         ObjectHandle Handle;
         ObjectBase* Pointer{};
         int ManagedCounter{};
+        size_t StrongCounter{};
     };
 
     class RuntimeObjectManager final
@@ -246,8 +243,7 @@ namespace pulsar
         static SPtr<ObjectBase> GetSharedObject(const ObjectHandle& id) noexcept;
         static SPtr<ManagedPointer> GetPointer(const ObjectHandle& id) noexcept;
         static bool IsValid(const ObjectHandle& id) noexcept;
-        static void NewInstance(SPtr<ObjectBase>&& managedObj) noexcept;
-        static bool DestroyObject(const ObjectHandle& id, bool isForce = false) noexcept;
+        static bool DestroyObject(ObjectHandle id) noexcept;
         static void GetData(size_t* total, size_t* place, size_t* alive);
         static void Terminate();
         static void TickGCollect();
@@ -259,6 +255,9 @@ namespace pulsar
 
         static void NotifyDependencySource(ObjectHandle dest, DependencyObjectState id);
         static void RebuildMessageBox(ObjectBase* obj);
+    private:
+        friend RCPtr<ObjectBase> NewObject(Type* type, ObjectFlags flags);
+        static void RegisterObject(const SPtr<ObjectBase>& object, ObjectFlags flags);
     };
 
     class InlineObjectAttribute : public Attribute
@@ -266,181 +265,146 @@ namespace pulsar
         CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::InlineObjectAttribute, Attribute);
     };
 
-    struct ObjectPtrBase
+    template<bool Strong>
+    class BasicObjectPtrBase
     {
-        SPtr<ManagedPointer> ManagedPtr;
-
-        ObjectPtrBase() = default;
-        ObjectPtrBase(const ObjectPtrBase&) = default;
-        ObjectPtrBase(ObjectPtrBase&&) = default;
-        ObjectPtrBase(const ObjectHandle& handle)
-        {
-            ManagedPtr = RuntimeObjectManager::GetPointer(handle);
-        }
-        explicit ObjectPtrBase(std::nullptr_t) {}
-
-        ObjectPtrBase& operator=(const ObjectPtrBase&) = default;
-        ObjectPtrBase& operator=(ObjectPtrBase&&) = default;
-
-        ObjectBase* operator->() const
-        {
-            return GetObjectPointer();
-        }
-
-        [[always_inline]] ObjectHandle GetHandle() const
-        {
-            if (auto ptr = GetObjectPointer())
-            {
-                return ptr->GetObjectHandle();
-            }
-            return {};
-        }
-        [[always_inline]] ObjectBase* GetObjectPointer() const
-        {
-            if (ManagedPtr)
-            {
-                return ManagedPtr->Get();
-            }
-            return nullptr;
-        }
-        bool IsEmpty() const
-        {
-            return ManagedPtr == nullptr;
-        }
-        bool IsValid() const
-        {
-            return GetObjectPointer() != nullptr;
-        }
-        void Reset()
-        {
-            ManagedPtr = nullptr;
-        }
-        operator bool() const
-        {
-            return IsValid();
-        }
-    };
-
-    class BoxingObjectPtrBase : public PointerBoxingObject, public IStringify
-    {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::BoxingObjectPtrBase, PointerBoxingObject);
-        CORELIB_IMPL_INTERFACES(IStringify)
     public:
-        using unboxing_type = ObjectPtrBase;
-        ObjectPtrBase get_unboxing_value() { return ptr; }
-        BoxingObjectPtrBase() : CORELIB_INIT_INTERFACE(IStringify) {}
-        explicit BoxingObjectPtrBase(const ObjectPtrBase& invalue) : ptr(invalue),
-            CORELIB_INIT_INTERFACE(IStringify) {}
-
-        Object* GetPointer() const override { return ptr.GetObjectPointer(); }
-
-        void IStringify_Parse(const string& value) override
+        BasicObjectPtrBase() = default;
+        BasicObjectPtrBase(std::nullptr_t) noexcept {}
+        explicit BasicObjectPtrBase(ObjectHandle handle) noexcept : BasicObjectPtrBase(RuntimeObjectManager::GetPointer(handle)) {}
+        BasicObjectPtrBase(const BasicObjectPtrBase& other) noexcept : BasicObjectPtrBase(other.m_pointer) {}
+        BasicObjectPtrBase(BasicObjectPtrBase&&) noexcept = default;
+        ~BasicObjectPtrBase()
         {
-            ptr = ObjectHandle::parse(value);
+            if constexpr (Strong)
+                if (m_pointer) m_pointer->ReleaseStrong();
         }
-
-        string IStringify_Stringify() override
+        BasicObjectPtrBase& operator=(BasicObjectPtrBase other) noexcept
         {
-            return ptr.GetHandle().to_string();
+            m_pointer.swap(other.m_pointer);
+            return *this;
         }
-
-        [[always_inline]] ObjectHandle GetHandle() const noexcept
+        void Reset() noexcept { *this = nullptr; }
+        static BasicObjectPtrBase FromHandle(ObjectHandle handle) noexcept { return BasicObjectPtrBase(handle); }
+        BasicObjectPtrBase<false> Weak() const noexcept requires Strong
         {
-            return ptr.GetHandle();
+            return BasicObjectPtrBase<false>(m_pointer);
         }
-        [[always_inline]] void SetHandle(const ObjectHandle& handle) noexcept
+        BasicObjectPtrBase<true> Lock() const noexcept requires (!Strong)
         {
-            ptr = handle;
+            auto* object = GetObjectPointer();
+            if (!object || object->HasObjectFlags(OF_Destroying)) return {};
+            return BasicObjectPtrBase<true>(m_pointer);
         }
+        ObjectHandle GetHandle() const noexcept { return m_pointer ? m_pointer->Handle : ObjectHandle{}; }
+        ObjectBase* GetObjectPointer() const noexcept { return m_pointer ? m_pointer->Get() : nullptr; }
+        ObjectBase* operator->() const noexcept { return GetObjectPointer(); }
+        bool IsEmpty() const noexcept { return !m_pointer; }
+        bool IsMissing() const noexcept { return !IsEmpty() && !IsValid(); }
+        bool IsValid() const noexcept { return GetObjectPointer() != nullptr; }
+        operator bool() const noexcept { return IsValid(); }
+        bool operator==(std::nullptr_t) const noexcept { return !IsValid(); }
+        template<bool OtherStrong>
+        bool operator==(const BasicObjectPtrBase<OtherStrong>& other) const noexcept { return GetHandle() == other.GetHandle(); }
 
-        ObjectPtrBase ptr;
+    private:
+        template<bool> friend class BasicObjectPtrBase;
+        explicit BasicObjectPtrBase(SPtr<ManagedPointer> pointer) noexcept : m_pointer(std::move(pointer))
+        {
+            if constexpr (Strong)
+                if (m_pointer) m_pointer->AddStrong();
+        }
+        SPtr<ManagedPointer> m_pointer;
     };
-}
-CORELIB_DECL_BOXING(pulsar::ObjectPtrBase, pulsar::BoxingObjectPtrBase);
 
-namespace pulsar
-{
+    using ObjectPtrBase = BasicObjectPtrBase<false>;
+    using RCPtrBase = BasicObjectPtrBase<true>;
 
     template<typename T>
     concept baseof_objectbase = std::is_base_of<ObjectBase, T>::value;
 
-
-    template<typename T>
-    struct ObjectPtr : public ObjectPtrBase
+    template<typename T, bool Strong>
+    class BasicObjectPtr : public BasicObjectPtrBase<Strong>
     {
-        using base = ObjectPtrBase;
-        using element_type = T;
-    private:
-        friend class List<ObjectPtr<T>>;
-        ObjectPtr(const ObjectPtrBase& ptr) : base(ptr) {}
+        using Base = BasicObjectPtrBase<Strong>;
     public:
+        using element_type = T;
+
+        BasicObjectPtr() = default;
+        BasicObjectPtr(std::nullptr_t) noexcept {}
+        BasicObjectPtr(Base reference) noexcept : Base(std::move(reference)) {}
         template<typename U> requires std::is_base_of_v<T, U>
-        ObjectPtr(const ObjectPtr<U>& derived) noexcept : base(derived)
+        BasicObjectPtr(const BasicObjectPtr<U, Strong>& other) noexcept : Base(other) {}
+
+        static BasicObjectPtr FromHandle(ObjectHandle handle) noexcept { return Base::FromHandle(handle); }
+        ObjectPtr<T> Weak() const noexcept requires Strong { return Base::Weak(); }
+        RCPtr<T> Lock() const noexcept requires (!Strong) { return Base::Lock(); }
+        T* GetPtr() const noexcept { return dynamic_cast<T*>(this->GetObjectPointer()); }
+        bool IsValid() const noexcept { return GetPtr() != nullptr; }
+        bool IsMissing() const noexcept { return !this->IsEmpty() && !IsValid(); }
+        operator bool() const noexcept { return IsValid(); }
+        T* operator->() const
         {
-        }
-        ObjectPtr(const ObjectPtr&) = default;
-        ObjectPtr(ObjectPtr&&) = default;
-        ObjectPtr() = default;
-
-        ObjectPtr(std::nullptr_t) {}
-
-
-        [[always_inline]] T* GetPtr() const noexcept
-        {
-            return static_cast<T*>(GetObjectPointer());
-        }
-        T* operator->() const noexcept(false)
-        {
-            auto ptr = GetPtr();
-            if(ptr == nullptr)
-            {
-                throw NullPointerException();
-            }
-            return ptr;
-        }
-
-        bool operator==(const ObjectPtrBase& r) const { return ManagedPtr == r.ManagedPtr; }
-
-        [[always_inline]] bool operator==(std::nullptr_t) const noexcept { return !IsValid(); }
-        template<typename U>
-        bool operator==(const ObjectPtr<U>& r) const noexcept { return ManagedPtr == r.ManagedPtr; }
-
-        template <typename U> requires std::is_base_of_v<T, U>
-        ObjectPtr<T>& operator=(const ObjectPtr<U>& o)
-        {
-            ManagedPtr = o.ManagedPtr;
-            return *this;
-        }
-
-        ObjectPtr<T>& operator=(const ObjectPtr<T>&) = default;
-
-
-        static ObjectPtr<T> FromHandle(ObjectHandle h)
-        {
-            ObjectPtr<T> obj;
-            obj.ManagedPtr = RuntimeObjectManager::GetPointer(h);
-            return obj;
+            auto* pointer = GetPtr();
+            if (!pointer) throw NullPointerException();
+            return pointer;
         }
     };
 
-
-    template <typename T>
-    ObjectPtr<T> cast(const ObjectPtrBase& o)
+    template<typename Pointer>
+    class BasicBoxingObjectPtr : public PointerBoxingObject, public IStringify
     {
-        if (auto ptr = o.GetObjectPointer())
-        {
-            if (auto casted = ptr_cast<T>(ptr))
-            {
-                return ObjectPtr<T>::FromHandle(ptr->GetObjectHandle());
-            }
-        }
+        CORELIB_DEF_TEMPLATE_TYPE(AssemblyObject_pulsar, pulsar::BasicBoxingObjectPtr, PointerBoxingObject, Pointer);
+        CORELIB_IMPL_INTERFACES(IStringify)
+    public:
+        using unboxing_type = Pointer;
+        Pointer get_unboxing_value() const { return ptr; }
+        BasicBoxingObjectPtr() : CORELIB_INIT_INTERFACE(IStringify) {}
+        explicit BasicBoxingObjectPtr(const Pointer& value) : ptr(value), CORELIB_INIT_INTERFACE(IStringify) {}
+        Object* GetPointer() const override { return ptr.GetObjectPointer(); }
+        void SetPointer(Object* object) override;
+        void IStringify_Parse(const string& value) override;
+        string IStringify_Stringify() override;
+        ObjectHandle GetHandle() const noexcept { return ptr.GetHandle(); }
+        void SetHandle(ObjectHandle handle) noexcept { ptr = Pointer::FromHandle(handle); }
+        Pointer ptr;
+    };
+
+    using BoxingObjectPtrBase = BasicBoxingObjectPtr<ObjectPtrBase>;
+    using BoxingRCPtrBase = BasicBoxingObjectPtr<RCPtrBase>;
+}
+CORELIB_DECL_BOXING(pulsar::ObjectPtrBase, pulsar::BoxingObjectPtrBase);
+CORELIB_DECL_BOXING(pulsar::RCPtrBase, pulsar::BoxingRCPtrBase);
+
+namespace pulsar
+{
+    template<typename T, bool Strong>
+    BasicObjectPtr<T, Strong> cast(const BasicObjectPtrBase<Strong>& object)
+    {
+        if (object.IsMissing() || dynamic_cast<T*>(object.GetObjectPointer())) return object;
         return {};
     }
 
+    void ReadWriteValue(ser::NodeAccessor archive, ObjectPtrBase& value);
+    void ReadWriteValue(ser::NodeAccessor archive, RCPtrBase& value);
 
-    inline void DestroyObject(const ObjectPtrBase& object, bool isForce = false) noexcept
+    template<typename T, bool Strong>
+    void ReadWriteValue(ser::NodeAccessor archive, BasicObjectPtr<T, Strong>& value)
     {
-        RuntimeObjectManager::DestroyObject(object.GetHandle(), isForce);
+        BasicObjectPtrBase<Strong> reference = value;
+        ReadWriteValue(archive, reference);
+        if (archive.IsReading() && !archive.HasError()) value = cast<T>(reference);
+    }
+
+    RCPtr<ObjectBase> NewObject(Type* type, ObjectFlags flags = OF_NoFlag);
+    template<baseof_objectbase T>
+    RCPtr<T> NewObject(ObjectFlags flags = OF_NoFlag) { return cast<T>(NewObject(cltypeof<T>(), flags)); }
+
+
+    template<bool Strong>
+    void DestroyObject(const BasicObjectPtrBase<Strong>& object) noexcept
+    {
+        RuntimeObjectManager::DestroyObject(object.GetHandle());
     }
 
 }
@@ -453,14 +417,14 @@ namespace pulsar
 
 namespace jxcorlib
 {
-    template<typename T>
-    struct type_redirect<pulsar::ObjectPtr<T>>
+    template<typename T, bool Strong>
+    struct type_redirect<pulsar::BasicObjectPtr<T, Strong>>
     {
-        using type = pulsar::ObjectPtrBase;
+        using type = pulsar::BasicObjectPtrBase<Strong>;
     };
 
-    template<typename T>
-    struct type_wrapper<pulsar::ObjectPtr<T>>
+    template<typename T, bool Strong>
+    struct type_wrapper<pulsar::BasicObjectPtr<T, Strong>>
     {
         using type = T;
     };
@@ -474,19 +438,19 @@ namespace pulsar
 
 namespace std
 {
-    template<>
-    struct hash<pulsar::ObjectPtrBase>
+    template<bool Strong>
+    struct hash<pulsar::BasicObjectPtrBase<Strong>>
     {
-        size_t operator()(const pulsar::ObjectPtrBase& ptr) const noexcept
+        size_t operator()(const pulsar::BasicObjectPtrBase<Strong>& ptr) const noexcept
         {
             return std::hash<pulsar::ObjectHandle>()(ptr.GetHandle());
         }
     };
 
-    template<typename T>
-    struct hash<pulsar::ObjectPtr<T>>
+    template<typename T, bool Strong>
+    struct hash<pulsar::BasicObjectPtr<T, Strong>>
     {
-        size_t operator()(const pulsar::ObjectPtr<T>& ptr) const noexcept
+        size_t operator()(const pulsar::BasicObjectPtr<T, Strong>& ptr) const noexcept
         {
             return std::hash<pulsar::ObjectHandle>()(ptr.GetHandle());
         }

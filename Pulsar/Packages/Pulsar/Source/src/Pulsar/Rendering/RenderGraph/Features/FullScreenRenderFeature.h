@@ -12,6 +12,6 @@ namespace pulsar
         void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
 
         CORELIB_REFL_DECL_FIELD(m_material);
-        ObjectPtr<Material> m_material;
+        RCPtr<Material> m_material;
     };
 }

@@ -30,7 +30,7 @@ namespace pulsared
     {
     public:
         string GetImporterType() const override { return "AssimpImporter"; }
-        array_list<ObjectPtr<ObjectBase>> Import(AssetImporterSettings* settings) override;
+        array_list<RCPtr<ObjectBase>> Import(AssetImporterSettings* settings) override;
     };
 
     class PULSARED_API AssimpImporterFactory final : public AssetImporterFactory

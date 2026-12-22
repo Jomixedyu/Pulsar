@@ -304,7 +304,9 @@ namespace jxcorlib::ser
 
     SPtr<Object> JsonSerializer::Deserialize(const string& jstr, Type* type, Object_sp defaultObject, ISerializeObjectHook* hook)
     {
-        return _DeserializeObject(nlohmann::json::parse(jstr), type, nullptr, std::move(defaultObject), hook);
+        auto json = nlohmann::json::parse(jstr, nullptr, false);
+        if (json.is_discarded()) return {};
+        return _DeserializeObject(json, type, nullptr, std::move(defaultObject), hook);
     }
 
 }

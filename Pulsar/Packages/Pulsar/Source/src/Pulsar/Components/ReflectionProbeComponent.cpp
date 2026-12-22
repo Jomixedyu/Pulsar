@@ -4,7 +4,7 @@
 namespace pulsar
 {
 
-    void ReflectionProbeComponent::RenderToTextureCube(ObjectPtr<TextureCube> cube)
+    void ReflectionProbeComponent::RenderToTextureCube(RCPtr<TextureCube> cube)
     {
         if (!cube)
         {

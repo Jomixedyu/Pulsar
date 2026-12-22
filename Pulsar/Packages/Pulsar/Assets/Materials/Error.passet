@@ -1,6 +1,11 @@
 {
-    "Features": [],
-    "Parameters": [],
-    "Queue": "Opaque",
-    "Shader": "d84cd443a99b59c9e18f0f917d50a951"
+    "Objects": {
+        "1": {
+            "Features": [],
+            "Parameters": [],
+            "Queue": "Opaque",
+            "Shader": "d84cd443a99b59c9e18f0f917d50a951"
+        }
+    },
+    "RootObject": 1
 }

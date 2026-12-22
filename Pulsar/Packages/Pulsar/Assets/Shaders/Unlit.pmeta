@@ -1,9 +1,12 @@
 {
-    "ExtraFiles": {},
-    "Guid": "7d9f570d7e7df543b2654e81fbe01c5b",
-    "Tags": {},
-    "Type": "pulsar::Shader",
-	"Dependencies": [
-		
-	]
+    "AssetGuid": "7d9f570d7e7df543b2654e81fbe01c5b",
+    "Dependencies": [],
+    "Objects": {
+        "1": {
+            "Name": "Unlit",
+            "Type": "pulsar::Shader"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

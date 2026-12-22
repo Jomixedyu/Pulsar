@@ -1,8 +1,12 @@
 {
+    "AssetGuid": "2a42e6b0a5cda347a8280c3b950084c4",
     "Dependencies": [],
-    "ExtraFiles": {},
-    "Guid": "2a42e6b0a5cda347a8280c3b950084c4",
-    "Tags": {},
-    "Type": "pulsar::StaticMesh",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "Plane",
+            "Type": "pulsar::StaticMesh"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

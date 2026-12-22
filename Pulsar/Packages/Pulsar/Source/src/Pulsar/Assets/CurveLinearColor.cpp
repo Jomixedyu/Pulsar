@@ -1,5 +1,5 @@
 #include "Pulsar/Assets/CurveLinearColor.h"
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 
 
 namespace pulsar
@@ -10,11 +10,11 @@ namespace pulsar
 
     }
 
-    static void SerializeCollection(ser::Archive& s, std::string_view name, CurveKeyCollection& collection)
+    static void SerializeCollection(ser::NodeAccessor& s, std::string_view name, CurveKeyCollection& collection)
     {
         auto collectionArchive = s.Field(name);
         size_t count = s.IsWriting() ? collection.Keys.size() : 0;
-        if (collectionArchive.Array(count))
+        if (collectionArchive.PrepareArray(count))
         {
             if (s.IsReading())
                 collection.Keys.clear();
@@ -28,9 +28,9 @@ namespace pulsar
                     boxed = mksptr(new BoxingCurveKey);
 
                 auto item = collectionArchive.Element(i);
-                const bool isValid = item.Object();
+                const bool isValid = item.PrepareObject();
                 if (isValid)
-                    ser::ReadWriteArchiveValue(item, *boxed);
+                    ser::ReadWriteValue(item, *boxed);
 
                 if (s.IsReading() && isValid)
                 {
@@ -40,10 +40,11 @@ namespace pulsar
             }
         }
     }
-    void CurveLinearColor::Serialize(ser::Archive& s)
+    void CurveLinearColor::Serialize(SerializeContext& context)
     {
-        auto curves = s.Field("Curves");
-        if (curves.Object())
+        auto node = context.Node;
+        auto curves = node.Field("Curves");
+        if (curves.PrepareObject())
         {
             SerializeCollection(curves, "R", m_R);
             SerializeCollection(curves, "G", m_G);

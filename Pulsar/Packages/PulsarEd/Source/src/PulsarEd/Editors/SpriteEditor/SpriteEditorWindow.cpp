@@ -18,14 +18,14 @@ namespace pulsared
     void SpriteEditorWindow::OnDrawAssetPropertiesUI(float dt)
     {
         base::OnDrawAssetPropertiesUI(dt);
-        ObjectPtr<SpriteAtlas> atlas = cast<SpriteAtlas>(m_assetObject);
+        RCPtr<SpriteAtlas> atlas = cast<SpriteAtlas>(m_assetObject);
 
         if (PImGui::PropertyGroup("Sprite"))
         {
             PImGui::ObjectFieldProperties(
-                BoxingObjectPtrBase::StaticType(),
+                BoxingRCPtrBase::StaticType(),
                 m_assetObject->GetType(),
-                mkbox(ObjectPtrBase(m_assetObject.GetHandle())).get(),
+                mkbox(static_cast<const RCPtrBase&>(m_assetObject)).get(),
                 m_assetObject.GetPtr());
         }
     }

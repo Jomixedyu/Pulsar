@@ -2,6 +2,18 @@
 
 namespace pulsar
 {
+    void Texture::PostLoad()
+    {
+        base::PostLoad();
+        UpdateRenderResource();
+    }
+
+    void Texture::OnDestroy()
+    {
+        ReleaseRenderResource();
+        base::OnDestroy();
+    }
+
     hash_map<TextureCompressionFormat, gfx::GFXTextureFormat>* Texture::StaticGetFormatMapping(OSPlatform platform)
     {
         static hash_map<TextureCompressionFormat, gfx::GFXTextureFormat> map{

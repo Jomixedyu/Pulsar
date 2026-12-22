@@ -11,42 +11,37 @@ namespace pulsar
         : m_width(256), m_height(256)
     {
         init_sptr_member(m_colorCurveAssets);
+        m_proxy = std::make_shared<rendering::TextureProxy>();
     }
 
-    void CurveLinearColorAtlas::Serialize(ser::Archive& s)
+    void CurveLinearColorAtlas::Serialize(SerializeContext& context)
     {
-        base::Serialize(s);
-        ser::ArchiveField(s, "width", m_width);
-        ser::ArchiveField(s, "height", m_height);
+        auto node = context.Node;
+        ser::Field(node, "width", m_width);
+        ser::Field(node, "height", m_height);
 
-        auto curves = s.Field("curves");
-        size_t count = s.IsWriting() ? m_colorCurveAssets->size() : 0;
-        if (curves.Array(count))
+        auto curves = node.Field("curves");
+        size_t count = node.IsWriting() ? m_colorCurveAssets->size() : 0;
+        if (curves.PrepareArray(count))
         {
-            if (s.IsReading())
+            if (node.IsReading())
                 m_colorCurveAssets->clear();
 
             for (size_t i = 0; i < count; ++i)
             {
-                std::string guidStr;
-                if (s.IsWriting())
-                    guidStr = m_colorCurveAssets->at(i).GetGuid().to_string();
-
-                ser::ReadWriteArchiveValue(curves.Element(i), guidStr);
-
-                if (s.IsReading())
-                {
-                    WeakAssetPtr<CurveLinearColor> curve = guidStr;
-                    m_colorCurveAssets->push_back(curve.Get());
-                }
+                RCPtr<CurveLinearColor> curve;
+                if (node.IsWriting()) curve = m_colorCurveAssets->at(i);
+                ReadWriteValue(curves.Element(i), curve);
+                if (node.IsReading()) m_colorCurveAssets->push_back(curve);
             }
         }
 
-        if (s.IsReading())
-        {
-            RebuildObserver();
-            Generate();
-        }
+    }
+
+    void CurveLinearColorAtlas::PostLoad()
+    {
+        RebuildObserver();
+        base::PostLoad();
     }
 
     void CurveLinearColorAtlas::Generate()
@@ -76,7 +71,7 @@ namespace pulsar
             }
         }
 
-        if (m_isCreatedGpuResource)
+        if (auto* renderThread = Application::GetRenderThread())
         {
             array_list<Color4b> bitmapCopy = m_bitmap;
             std::vector<uint8_t> data(
@@ -93,11 +88,12 @@ namespace pulsar
 
             auto proxy = m_proxy;
             const int32_t w = m_width, h = m_height;
-            Application::GetRenderThread()->EnqueueUpdate_AnyThread(
+            renderThread->EnqueueUpdate_AnyThread(
                 [proxy = std::move(proxy), w, h, cfg, data = std::move(data)](gfx::GFXResourceRegistry*) mutable
                 {
                     proxy->Init(w, h, gfx::GFXTextureFormat::R8G8B8A8_UNorm, cfg, std::move(data));
                 });
+            m_isCreatedGpuResource = true;
         }
 
         RuntimeObjectManager::NotifyDependencySource(GetObjectHandle(), DependencyObjectState::Modified);
@@ -108,19 +104,18 @@ namespace pulsar
         return m_proxy ? m_proxy->GetTexture() : nullptr;
     }
 
-    bool CurveLinearColorAtlas::EnsureGPUResource()
+    bool CurveLinearColorAtlas::UpdateRenderResource()
     {
         if (m_isCreatedGpuResource)
         {
             return true;
         }
 
-        m_isCreatedGpuResource = true;
         Generate();
-        return true;
+        return m_isCreatedGpuResource;
     }
 
-    void CurveLinearColorAtlas::DestroyGPUResource()
+    void CurveLinearColorAtlas::ReleaseRenderResource()
     {
         if (!m_isCreatedGpuResource)
         {

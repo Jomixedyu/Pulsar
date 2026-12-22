@@ -1,8 +1,12 @@
 {
+    "AssetGuid": "f0feaef2d794b44eb53ea4de8d53b981",
     "Dependencies": [],
-    "ExtraFiles": {},
-    "Guid": "f0feaef2d794b44eb53ea4de8d53b981",
-    "Tags": {},
-    "Type": "pulsar::ViewPipelineSettings",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "DefaultSceneViewPipeline",
+            "Type": "pulsar::ViewPipelineSettings"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

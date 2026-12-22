@@ -88,16 +88,7 @@ namespace pulsared
             ImGui::SameLine();
             if (ImGui::Button(ICON_FK_PLUS))
             {
-                if (list->GetIListElementType() == BoxingObjectPtrBase::StaticType())
-                {
-                    ObjectPtrBase ptr{};
-                    list->Add(mkbox(ptr));
-                }
-                else
-                {
-                    list->Add(list->GetIListElementType()->CreateSharedInstance({}));
-                }
-
+                list->Add(itemType->CreateSharedInstance({}));
                 isChanged = true;
             }
             ImGui::SameLine();

@@ -131,13 +131,13 @@ namespace pulsar
 
         auto rtname = GetNode()->GetName() + "_CamRT";
 
-        auto rt = NewAsset<RenderTexture>();
+        auto rt = NewObject<RenderTexture>(OF_Transient);
         rt->SetIndexName(index_string{rtname});
         rt->m_width = width;
         rt->m_height = height;
         rt->m_colorFormat = RenderTextureColorFormat::RGBA8_UNorm;
         rt->m_depthFormat = RenderTextureDepthFormat::D32_SFloat_S8_UInt;
-        rt->EnsureGPUResource();
+        rt->PostInitializeData(rt->m_width, rt->m_height);
         m_renderTarget = rt;
 
 
@@ -154,7 +154,7 @@ namespace pulsar
         UpdateRTBackgroundColor();
     }
 
-    void CameraComponent::SetRenderTexture(const ObjectPtr<RenderTexture>& value, bool managed)
+    void CameraComponent::SetRenderTexture(const RCPtr<RenderTexture>& value, bool managed)
     {
         if (value)
         {

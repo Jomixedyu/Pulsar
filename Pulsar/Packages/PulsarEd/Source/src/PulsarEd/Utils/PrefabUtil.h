@@ -8,8 +8,8 @@ namespace pulsared
     class PrefabUtil final
     {
     public:
-        static ObjectPtr<Scene> NewSceneFromPrefab(ObjectPtr<Prefab> prefab);
-        static void OpenPrefab(ObjectPtr<Prefab> prefab);
+        static RCPtr<Scene> NewSceneFromPrefab(RCPtr<Prefab> prefab);
+        static void OpenPrefab(RCPtr<Prefab> prefab);
         static void ClosePrefabMode();
     };
 }

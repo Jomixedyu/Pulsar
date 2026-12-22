@@ -1,5 +1,5 @@
 #include "ViewPipelineSettings.h"
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 #include <CoreLib/Assembly.h>
 
 
@@ -10,10 +10,10 @@ namespace pulsar
         init_sptr_member(m_features);
     }
 
-    void ViewPipelineSettings::Serialize(ser::Archive& s)
+    void ViewPipelineSettings::Serialize(SerializeContext& context)
     {
-        base::Serialize(s);
-        ser::ArchiveField(s, "Features", m_features);
+        auto node = context.Node;
+        ser::Field(node, "Features", m_features);
     }
 
     void ViewPipelineSettings::CollectObjectReferences(array_list<ObjectHandle>& references) const

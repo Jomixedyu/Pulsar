@@ -1,15 +1,13 @@
 #include "JsonFormat.h"
 #include "json.hpp"
 
-#include <cassert>
-
 namespace jxcorlib::ser::json
 {
     namespace
     {
-        std::unique_ptr<ArchiveValue> ImportValue(const nlohmann::json& value)
+        std::unique_ptr<Value> ImportValue(const nlohmann::json& value)
         {
-            auto result = std::make_unique<ArchiveValue>();
+            auto result = std::make_unique<Value>();
             if (value.is_null())
             {
                 result->SetNull();
@@ -48,55 +46,55 @@ namespace jxcorlib::ser::json
             {
                 result->SetObject();
                 for (auto it = value.begin(); it != value.end(); ++it)
-                    *result->CreateField(it.key()) = std::move(*ImportValue(it.value()));
+                    result->AddField(it.key()) = std::move(*ImportValue(it.value()));
             }
             return result;
         }
 
-        nlohmann::json ExportValue(const ArchiveValue& value)
+        nlohmann::json ExportValue(const Value& value)
         {
             switch (value.GetType())
             {
-            case ArchiveValueType::Null:
+            case ValueType::Null:
                 return nullptr;
-            case ArchiveValueType::Int:
+            case ValueType::Int:
             {
                 int64_t v;
                 value.TryGet(v);
                 return v;
             }
-            case ArchiveValueType::Unsigned:
+            case ValueType::Unsigned:
             {
                 uint64_t v;
                 value.TryGet(v);
                 return v;
             }
-            case ArchiveValueType::Double:
+            case ValueType::Double:
             {
                 double v;
                 value.TryGet(v);
                 return v;
             }
-            case ArchiveValueType::Bool:
+            case ValueType::Bool:
             {
                 bool v;
                 value.TryGet(v);
                 return v;
             }
-            case ArchiveValueType::String:
+            case ValueType::String:
             {
                 std::string v;
                 value.TryGet(v);
                 return v;
             }
-            case ArchiveValueType::Object:
+            case ValueType::Object:
             {
                 auto result = nlohmann::json::object();
                 for (const auto& name : value.GetFieldNames())
                     result[name] = ExportValue(*value.FindField(name));
                 return result;
             }
-            case ArchiveValueType::Array:
+            case ValueType::Array:
             {
                 auto result = nlohmann::json::array();
                 for (size_t i = 0; i < value.GetSize(); ++i)
@@ -109,20 +107,14 @@ namespace jxcorlib::ser::json
         }
     }
 
-    std::unique_ptr<ArchiveValue> Parse(std::string_view text)
+    std::unique_ptr<Value> Parse(std::string_view text)
     {
-        try
-        {
-            return ImportValue(nlohmann::json::parse(text));
-        }
-        catch (...)
-        {
-            assert(false && "Failed to parse JSON archive");
-            throw;
-        }
+        auto json = nlohmann::json::parse(text, nullptr, false);
+        if (json.is_discarded()) return {};
+        return ImportValue(json);
     }
 
-    std::string Stringify(const ArchiveValue& value, bool readable)
+    std::string Stringify(const Value& value, bool readable)
     {
         return ExportValue(value).dump(readable ? 4 : -1);
     }

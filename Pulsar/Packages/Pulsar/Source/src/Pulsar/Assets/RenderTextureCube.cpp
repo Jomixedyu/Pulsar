@@ -12,13 +12,14 @@ namespace pulsar
     {
     }
 
-    bool RenderTextureCube::EnsureGPUResource()
+    bool RenderTextureCube::UpdateRenderResource()
     {
         if (m_isCreated)
         {
             return true;
         }
         auto* renderThread = Application::GetRenderThread();
+        if (!renderThread || m_width <= 0) return false;
 
         gfx::GFXSamplerConfig sampler{};
         m_proxy = std::make_shared<rendering::TextureProxy>();
@@ -35,7 +36,7 @@ namespace pulsar
         return true;
     }
 
-    void RenderTextureCube::DestroyGPUResource()
+    void RenderTextureCube::ReleaseRenderResource()
     {
         if (!m_isCreated)
         {
@@ -52,7 +53,7 @@ namespace pulsar
         }
     }
 
-    bool RenderTextureCube::IsCreatedGPUResource() const
+    bool RenderTextureCube::IsRenderResourceCreated() const
     {
         return m_isCreated;
     }
@@ -80,7 +81,7 @@ namespace pulsar
     void RenderTextureCube::SetWidth(int32_t width)
     {
         m_width = width;
-        DestroyGPUResource();
-        EnsureGPUResource();
+        ReleaseRenderResource();
+        UpdateRenderResource();
     }
 } // namespace pulsar

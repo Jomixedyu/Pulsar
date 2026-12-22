@@ -30,9 +30,10 @@ namespace pulsar
         Material();
         void OnDestroy() override;
 
-        static ObjectPtr<Material> StaticCreate(const ObjectPtr<Shader>& shader, string_view name = {});
+        static RCPtr<Material> StaticCreate(const RCPtr<Shader>& shader, string_view name = {});
 
-        virtual void Serialize(ser::Archive& s) override;
+        virtual void Serialize(SerializeContext& context) override;
+        void PostLoad() override;
     public:
         virtual bool EnsureGPUResource() override;
         virtual void DestroyGPUResource() override;
@@ -47,12 +48,12 @@ namespace pulsar
         // Parameter accessors (operate on m_sheet)
         void SetIntScalar(const index_string& name, int value);
         void SetFloat(const index_string& name, float value);
-        void SetTexture(const index_string& name, const ObjectPtr<Texture>& value);
+        void SetTexture(const index_string& name, const RCPtr<Texture>& value);
         void SetVector4(const index_string& name, const Vector4f& value);
         int GetIntScalar(const index_string& name);
         float GetScalar(const index_string& name);
         Vector4f GetVector4(const index_string& name);
-        ObjectPtr<Texture> GetTexture(const index_string& name);
+        RCPtr<Texture> GetTexture(const index_string& name);
 
         // User-triggered: upload dirty parameters to the render proxy.
         // Call this after modifying material parameters (SetFloat / SetTexture / etc.).
@@ -60,12 +61,12 @@ namespace pulsar
 
         // Render-thread mirror of this material's render state (1:1). Created in EnsureGPUResource.
         // Render-side code (mesh batches, post-process passes) references this proxy instead of
-        // the Material so the render thread never holds an ObjectPtr<Material>.
+        // the Material so the render thread never holds an RCPtr<Material>.
         const std::shared_ptr<MaterialProxy>& GetRenderProxy() const { return m_renderProxy; }
 
     public:
-        ObjectPtr<Shader> GetShader() const;
-                void SetShader(ObjectPtr<Shader> value);
+        RCPtr<Shader> GetShader() const;
+                void SetShader(RCPtr<Shader> value);
         void ApplyShaderDefaults();
 
         void SetGraphicsPipelineOverride(const SPtr<ShaderConfigGraphicsPipeline>& value)
@@ -124,7 +125,7 @@ namespace pulsar
 
     private:
         CORELIB_REFL_DECL_FIELD(m_shader);
-        ObjectPtr<Shader> m_shader;
+        RCPtr<Shader> m_shader;
 
         CORELIB_REFL_DECL_FIELD(m_queue);
         ShaderPassRenderQueueType m_queue = ShaderPassRenderQueueType::Opaque;

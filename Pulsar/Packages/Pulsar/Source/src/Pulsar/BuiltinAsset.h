@@ -6,6 +6,7 @@ namespace pulsar
 {
     class Shader;
     class Texture2D;
+    class ViewPipelineSettings;
 
     class BuiltinAsset
     {
@@ -25,8 +26,8 @@ namespace pulsar
         static inline const char* Texture_Gray = "Pulsar/Texture/T_Gray";
         static inline const char* Texture_DefaultNormal = "Pulsar/Texture/T_DefaultNormal";
 
-        static ObjectPtr<Texture2D> GetTextureBlack();
-
+        static RCPtr<Texture2D> GetTextureBlack();
+        static RCPtr<ViewPipelineSettings> GetDefaultViewPipeline();
 
         static void ClearAssets();
 

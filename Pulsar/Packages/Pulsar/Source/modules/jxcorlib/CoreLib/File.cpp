@@ -214,7 +214,7 @@ namespace jxcorlib
 
     fs::path StrToU8Path(std::string_view u8str)
     {
-        return std::u8string((char8_t*)u8str.data());
+        return std::u8string(u8str.begin(), u8str.end());
     }
     std::string PathToU8Str(const fs::path& path)
     {

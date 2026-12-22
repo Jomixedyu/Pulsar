@@ -29,7 +29,7 @@ namespace pulsar
     struct AnimatorState
     {
         string           Name;
-        ObjectPtr<AnimationClip> Clip;
+        RCPtr<AnimationClip> Clip;
         float            Speed    = 1.f;
         bool             Loop     = true;
     };
@@ -74,7 +74,7 @@ namespace pulsar
             )
     public:
 
-        static ObjectPtr<AnimatorController> StaticCreate(string_view name);
+        static RCPtr<AnimatorController> StaticCreate(string_view name);
 
         // --- States ---
         void                          AddState(AnimatorState state);
@@ -99,7 +99,7 @@ namespace pulsar
         const string& GetDefaultState() const { return m_defaultState; }
         void          SetDefaultState(const string& name) { m_defaultState = name; }
 
-        void Serialize(ser::Archive& s) override;
+        void Serialize(SerializeContext& context) override;
         void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
 
     private:

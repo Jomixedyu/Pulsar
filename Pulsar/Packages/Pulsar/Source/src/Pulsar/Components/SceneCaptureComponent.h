@@ -63,7 +63,7 @@ namespace pulsar
         CORELIB_CLASS_ATTR(new AbstractComponentAttribute, new ComponentIconAttribute(ICON_FK_TELEVISION));
     public:
         SceneCaptureComponent();
-        void SetViewPipelineSettings(const ObjectPtr<ViewPipelineSettings>& value);
+        void SetViewPipelineSettings(const RCPtr<ViewPipelineSettings>& value);
         void MarkPostProcessDirty();
         void BeginComponent() override;
         void EndComponent() override;
@@ -98,7 +98,7 @@ namespace pulsar
         bool m_renderDirtyPostProcess = true;
 
         CORELIB_REFL_DECL_FIELD(m_viewPipelineSettings)
-        ObjectPtr<ViewPipelineSettings> m_viewPipelineSettings;
+        RCPtr<ViewPipelineSettings> m_viewPipelineSettings;
 
 
         CORELIB_REFL_DECL_FIELD(m_enabledCapture)

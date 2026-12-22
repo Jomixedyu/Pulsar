@@ -3,6 +3,7 @@
 #include "Editors/AssetEditor/AssetPreviewEditorWindow.h"
 #include "Pulsar/Assets/RenderTexture.h"
 #include <Pulsar/Assets/ViewPipelineSettings.h>
+#include <Pulsar/Assets/VolumeProfile.h>
 #include <Pulsar/Rendering/RenderGraph/Features/FullScreenRenderFeature.h>
 #include <Pulsar/Assets/Material.h>
 
@@ -41,8 +42,9 @@ namespace pulsared
         bool m_enableChannelB{true};
         bool m_enableChannelA{true};
 
-        ObjectPtr<ViewPipelineSettings> m_previewPipeline;
-        ObjectPtr<Material> m_previewMaterial;
+        RCPtr<VolumeProfile> m_previewProfile;
+        RCPtr<ViewPipelineSettings> m_previewPipeline;
+        RCPtr<Material> m_previewMaterial;
     };
 
     inline SPtr<EditorWindow> TextureEditor::OnCreateEditorWindow()

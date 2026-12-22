@@ -4,6 +4,7 @@
 
 #include "Assets/Shader.h"
 #include "Assets/Texture2D.h"
+#include "Assets/ViewPipelineSettings.h"
 
 
 namespace pulsar
@@ -11,25 +12,25 @@ namespace pulsar
 
     static auto& Map()
     {
-        static std::unordered_map<const char*, ObjectPtr<ObjectBase>> map;
+        static std::unordered_map<const char*, RCPtr<ObjectBase>> map;
         return map;
     }
 
-    static ObjectPtr<ObjectBase> GetOrCreate(const char* name)
+    static RCPtr<ObjectBase> GetOrCreate(const char* name)
     {
-        auto it = Map().find(name);
-        if (it == Map().end())
-        {
-            auto asset = AssetManager::Get() -> LoadAssetAtPath(name);
-            Map().insert({name, asset});
-            return asset;
-        }
-        return it->second;
+        auto& asset = Map()[name];
+        if (!asset) asset = AssetManager::Get()->LoadAssetAtPath(name);
+        return asset;
     }
 
-    ObjectPtr<Texture2D> BuiltinAsset::GetTextureBlack()
+    RCPtr<Texture2D> BuiltinAsset::GetTextureBlack()
     {
         return cast<Texture2D>(GetOrCreate(Texture_Black));
+    }
+
+    RCPtr<ViewPipelineSettings> BuiltinAsset::GetDefaultViewPipeline()
+    {
+        return cast<ViewPipelineSettings>(GetOrCreate(ViewPipeline_DefaultScene));
     }
 
     void BuiltinAsset::ClearAssets()

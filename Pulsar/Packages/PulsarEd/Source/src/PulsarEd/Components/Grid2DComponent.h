@@ -10,7 +10,7 @@ namespace pulsared
     public:
         Grid2DComponent()
         {
-            m_flags |= OF_NoPack;
+            m_flags |= OF_Transient;
         }
         virtual void BeginComponent() override;
 

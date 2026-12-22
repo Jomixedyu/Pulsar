@@ -29,7 +29,17 @@ namespace pulsar
         {
             key.m_bindings.reserve(reflection->m_bindings.size());
             for (const auto& binding : reflection->m_bindings)
-                key.m_bindings.push_back(reg.Resolve(binding));
+            {
+                auto* resource = reg.Resolve(binding);
+                key.m_bindings.push_back(resource);
+                if (resource && (binding.m_type == gfx::GFXDescriptorType::CombinedImageSampler ||
+                    binding.m_type == gfx::GFXDescriptorType::Texture2D))
+                {
+                    auto* view = static_cast<gfx::GFXTexture2DView*>(resource);
+                    const auto& sampler = view->GetTexture()->GetSamplerConfig();
+                    key.m_samplers.emplace_back(sampler.Filter, sampler.AddressMode);
+                }
+            }
         }
 
         auto [it, inserted] = m_entries.try_emplace(std::move(key));

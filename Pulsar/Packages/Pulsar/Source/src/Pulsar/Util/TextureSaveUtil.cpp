@@ -174,7 +174,7 @@ namespace pulsar
         if (outWidth) *outWidth = width;
         if (outHeight) *outHeight = height;
 
-        return gfxApp->ReadbackTexture(texture, width, height);
+        return std::vector<uint8_t>(gfxApp->ReadbackTexture(texture, width, height));
     }
 
     std::string TextureSaveUtil::CaptureCameraScreenshot(CameraComponent* camera)

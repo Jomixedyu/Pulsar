@@ -16,6 +16,7 @@ namespace jxcorlib
         CORELIB_DEF_TYPE(AssemblyObject_jxcorlib, jxcorlib::PointerBoxingObject, BoxingObject);
     public:
         virtual Object* GetPointer() const = 0;
+        virtual void SetPointer(Object* object) = 0;
     };
 
     class IStringify : public IInterface

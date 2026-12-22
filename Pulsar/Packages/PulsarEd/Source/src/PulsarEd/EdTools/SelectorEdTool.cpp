@@ -132,7 +132,7 @@ namespace pulsared
         {
             auto scene = m_world->GetScene((int)si);
             if (!scene) continue;
-            for (const auto& nodePtr : *scene->GetNodes())
+            for (const auto nodePtr : scene->GetNodes())
             {
                 if (!nodePtr) continue;
                 auto bounds = nodePtr->GetBounds();
@@ -174,7 +174,7 @@ namespace pulsared
         {
             auto scene = m_world->GetScene((int)si);
             if (!scene) continue;
-            for (auto& nodePtr : *scene->GetNodes())
+            for (auto nodePtr : scene->GetNodes())
             {
                 if (!nodePtr) continue;
                 auto bounds = nodePtr->GetBounds();

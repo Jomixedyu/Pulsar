@@ -42,11 +42,11 @@ namespace pulsared
     void EditorGridSubsystem::OnInitialized()
     {
         base::OnInitialized();
-        m_grid3d = m_world->GetResidentScene()->NewNode("Grid3D", {}, OF_NoPack);
+        m_grid3d = m_world->GetResidentScene()->NewNode("Grid3D", {}, OF_Transient | OF_HideInHierarchy);
         m_grid3d->AddComponent<Grid3DComponent>();
         m_grid3d->SetIsActiveSelf(false);
 
-        m_grid2d = m_world->GetResidentScene()->NewNode("Grid2D", {}, OF_NoPack);
+        m_grid2d = m_world->GetResidentScene()->NewNode("Grid2D", {}, OF_Transient | OF_HideInHierarchy);
         m_grid2d->AddComponent<Grid2DComponent>();
         m_grid2d->SetIsActiveSelf(false);
 

@@ -29,7 +29,7 @@ namespace pulsared
     private:
         void ImportFromUEJson();
 
-        ObjectPtr<CurveLinearColor> m_colorCurve;
+        RCPtr<CurveLinearColor> m_colorCurve;
         ImGradientHDRTemporaryState temporaryState{};
     };
 

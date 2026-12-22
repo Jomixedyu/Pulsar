@@ -8,7 +8,7 @@
 
 namespace pulsared
 {
-    static void MarkPipelineModified(const ObjectPtr<ViewPipelineSettings>& pipeline)
+    static void MarkPipelineModified(const RCPtr<ViewPipelineSettings>& pipeline)
     {
         AssetDatabase::MarkDirty(pipeline);
         pipeline->NotifyModified();
@@ -32,7 +32,7 @@ namespace pulsared
         DrawFeatureList(pipeline);
     }
 
-    void ViewPipelineEditorWindow::DrawFeatureList(const ObjectPtr<ViewPipelineSettings>& pipeline)
+    void ViewPipelineEditorWindow::DrawFeatureList(const RCPtr<ViewPipelineSettings>& pipeline)
     {
         auto& features = *pipeline->GetFeatures();
 

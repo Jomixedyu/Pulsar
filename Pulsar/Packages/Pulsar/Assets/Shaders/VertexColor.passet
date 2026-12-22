@@ -1,12 +1,17 @@
 {
-    "$schema": "SbfSchema.json",
-    "Passes": [
-        {
-            "Name": "Forward",
-            "Entry": {
-                "Vertex": "VSMain",
-                "Fragment": "PSMain"
-            }
+    "Objects": {
+        "1": {
+            "$schema": "SbfSchema.json",
+            "Passes": [
+                {
+                    "Entry": {
+                        "Fragment": "PSMain",
+                        "Vertex": "VSMain"
+                    },
+                    "Name": "Forward"
+                }
+            ]
         }
-    ]
+    },
+    "RootObject": 1
 }

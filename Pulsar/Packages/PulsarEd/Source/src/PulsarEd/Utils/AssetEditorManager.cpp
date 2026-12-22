@@ -13,7 +13,7 @@
 namespace pulsared
 {
 
-    void AssetEditorManager::OpenAssetEditor(ObjectPtr<ObjectBase> asset)
+    void AssetEditorManager::OpenAssetEditor(RCPtr<ObjectBase> asset)
     {
         if (auto prefab = cast<Prefab>(asset))
         {
@@ -26,11 +26,12 @@ namespace pulsared
             auto world = GetEdApp()->GetEditorWorld();
             if (auto oldScene = world->GetFocusScene())
             {
-                world->UnloadScene(oldScene);
+                if (oldScene == scene) return;
+                world->UnloadScene(oldScene.Lock());
             }
-            scene->SetObjectFlags(scene->GetObjectFlags() & ~pulsar::OF_Transient);
+
             world->LoadScene(scene);
-            world->SetFocusScene(scene);
+            world->SetFocusScene(scene.Weak());
             return;
         }
 

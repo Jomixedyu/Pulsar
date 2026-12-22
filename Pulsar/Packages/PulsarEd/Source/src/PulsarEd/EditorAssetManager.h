@@ -10,11 +10,11 @@ namespace pulsared
 	{
 	public:
 
-		virtual ObjectPtr<ObjectBase> LoadAssetAtPath(string_view path) override
+		virtual RCPtr<ObjectBase> LoadAssetAtPath(string_view path) override
 		{
 			return AssetDatabase::LoadAssetAtPath(path);
 		}
-		virtual ObjectPtr<ObjectBase> LoadAssetById(guid_t id) override
+		virtual RCPtr<ObjectBase> LoadAssetById(guid_t id) override
 		{
 			return AssetDatabase::LoadAssetById(id);
 		}

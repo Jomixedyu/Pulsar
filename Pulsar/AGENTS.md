@@ -585,6 +585,12 @@ class IStringify : public IInterface
 - 引擎对象生命周期优先使用 `ObjectPtr<T>` / `SPtr<T>`。
 - 容器使用 `array_list<T>`（项目别名）或 `std::vector<T>`。
 
+### Module Boundaries and Explicit Dependencies
+- Do not add opaque application context bags such as `std::any`, `void*`, or arbitrary service maps to shared infrastructure.
+- Keep Value responsible for DOM data and NodeAccessor responsible for directional value access. Asset, BulkData, persistence and editor behavior belong to their owning engine layers.
+- Engine objects use one SerializeContext parameter with named Node and Bulk capabilities; do not add arbitrary payload slots.
+- Pass required services through named, concrete APIs. Do not hide new dependencies in global or thread-local state, and do not add abstraction layers without a current use.
+
 ### Linting
 - `.clang-tidy` 禁用了多个 `modernize-*` 检查和 `bugprone-reserved-identifier`。
 - Tidy 仅供参考；项目不会因 tidy 警告而导致构建失败。

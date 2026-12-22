@@ -1,8 +1,9 @@
 #pragma once
+#include <vector>
+#include <cstdint>
 #include "Common/PersistentTexturePool.h"
 #include <Pulsar/Asset.h>
 #include <unordered_set>
-#include <vector>
 
 namespace pulsared
 {

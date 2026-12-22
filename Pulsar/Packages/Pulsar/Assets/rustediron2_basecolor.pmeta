@@ -1,8 +1,12 @@
 {
+    "AssetGuid": "cb5158753e00d2438a7ea257e9aa44e7",
     "Dependencies": [],
-    "ExtraFiles": {},
-    "Guid": "cb5158753e00d2438a7ea257e9aa44e7",
-    "Tags": {},
-    "Type": "pulsar::Texture2D",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "rustediron2_basecolor",
+            "Type": "pulsar::Texture2D"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

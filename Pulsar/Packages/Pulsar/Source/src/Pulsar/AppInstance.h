@@ -1,7 +1,6 @@
 #pragma once
 #include <CoreLib/Events.hpp>
 #include <Pulsar/ObjectBase.h>
-#include <CoreLib.Serialization/BlobManager.h>
 #include <Pulsar/World.h>
 #include <Pulsar/Settings/GlobalSettings.h>
 #include <gfx/GFXApplication.h>
@@ -41,7 +40,6 @@ namespace pulsar
         }
 
         virtual AssetManager* GetAssetManager() = 0;
-        virtual ser::BlobManager* GetBlobManager() = 0;
 
         GlobalSettings* GetGlobalSettings() { return &m_globalSettings; }
         RenderSettings* GetRenderSettings() { return m_globalSettings.GetRenderSettings(); }

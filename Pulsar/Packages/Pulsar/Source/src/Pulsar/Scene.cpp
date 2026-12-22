@@ -1,7 +1,7 @@
 #include "Components/ConstDataComponent.h"
 
 #include <CoreLib.Serialization/DataSerializer.h>
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 #include <Pulsar/Node.h>
 #include <Pulsar/Scene.h>
 #include <ranges>
@@ -18,9 +18,11 @@ namespace pulsar
         base::OnRemoveNode(node);
     }
 
-    void Scene::Serialize(ser::Archive& s)
+    void Scene::Serialize(SerializeContext& context)
     {
-        base::Serialize(s);
+        auto node = context.Node;
+        base::Serialize(context);
+        ser::Field(node, "Settings", m_settings);
     }
 
     Scene::Scene()
@@ -28,9 +30,9 @@ namespace pulsar
     {
     }
 
-    ObjectPtr<Scene> Scene::StaticCreate(string_view name)
+    RCPtr<Scene> Scene::StaticCreate(string_view name)
     {
-        auto self = NewAsset<Scene>();
+        auto self = NewObject<Scene>();
         self->SetIndexName(name);
         self->SetObjectFlags(self->GetObjectFlags() | OF_Instantiable);
 

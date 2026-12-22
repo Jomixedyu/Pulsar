@@ -124,7 +124,7 @@ namespace pulsared
         ObjectPtr<Node> CreateCube(
             ObjectPtr<NodeCollection> scene,
             string name = "Node",
-            ObjectPtr<Material> material = nullptr,
+            RCPtr<Material> material = nullptr,
             bool dynamicBody = false,
             Vector3f position = Vector3f(),
             Vector3f rotation = Vector3f(),
@@ -154,7 +154,7 @@ namespace pulsared
         ObjectPtr<Node> CreateSphere(
             ObjectPtr<NodeCollection> scene,
             string name = "Node",
-            ObjectPtr<Material> material = nullptr,
+            RCPtr<Material> material = nullptr,
             bool dynamicBody = false,
             Vector3f position = Vector3f(),
             Vector3f rotation = Vector3f(),
@@ -196,7 +196,7 @@ namespace pulsared
             auto json = FileUtil::ReadAllText(uicfg);
             auto cfg = ser::JsonSerializer::Deserialize<EditorUIConfig>(json);
 
-            Vector2f winSize = cfg->WindowSize;
+            Vector2f winSize = cfg ? cfg->WindowSize : Vector2f{1280, 720};
 
             config->WindowWidth = static_cast<int>(winSize.x);
             config->WindowHeight = static_cast<int>(winSize.y);
@@ -241,7 +241,7 @@ namespace pulsared
             auto volComp = ppVolume->AddComponent<VolumeComponent>();
             volComp->SetIsGlobal(true);
 
-            auto profile = NewAsset<VolumeProfile>();
+            auto profile = NewObject<VolumeProfile>();
             profile->GetEffects()->push_back(mksptr(new TonemappingSettings()));
             profile->GetEffects()->push_back(mksptr(new DisplayEncodingSettings()));
             volComp->SetProfile(profile);
@@ -311,20 +311,20 @@ namespace pulsared
 
     // Icons are decoded once on the main thread and wrapped in a Texture2D
     // asset; the pool owns its GPU lifecycle from there.
-    static pulsar::ObjectPtr<pulsar::Texture2D> _LoadIconTexture(string_view path)
+    static pulsar::RCPtr<pulsar::Texture2D> _LoadIconTexture(string_view path)
     {
         auto icon = FileUtil::ReadAllBytes(AssetDatabase::PackagePathToPhysicsPath(path));
         if (icon.empty())
             return {};
 
         int32_t width = 0, height = 0, channel = 0;
-        auto rgba = gfx::LoadImageFromMemory(icon.data(), icon.size(), &width, &height, &channel, 4);
+        auto rgba = std::vector<uint8_t>(gfx::LoadImageFromMemory(icon.data(), icon.size(), &width, &height, &channel, 4));
         if (rgba.empty() || width <= 0 || height <= 0)
             return {};
 
-        auto tex = pulsar::NewAsset<pulsar::Texture2D>();
-        tex->FromNativeData(rgba.data(), rgba.size(), false, width, height, 4);
+        auto tex = pulsar::NewObject<pulsar::Texture2D>(pulsar::OF_Transient);
         tex->SetCompressedFormat(pulsar::TextureCompressionFormat::BitmapRGBA8);
+        tex->FromNativeData(rgba.data(), rgba.size(), false, width, height, 4);
         return tex;
     }
 
@@ -407,7 +407,7 @@ namespace pulsared
 
         // 注册 Pending/Error shader 资产；入口名在运行时从 ShaderConfig 按 passName 查找
         {
-            auto LoadBuiltinShader = [](const std::string& assetPath) -> ObjectPtr<pulsar::Shader>
+            auto LoadBuiltinShader = [](const std::string& assetPath) -> RCPtr<pulsar::Shader>
             {
                 return cast<pulsar::Shader>(AssetDatabase::LoadAssetAtPath(assetPath));
             };
@@ -461,9 +461,9 @@ namespace pulsared
         {
             auto world = GetEditorWorld();
             auto scene = Scene::StaticCreate("NewScene");
-            scene->SetObjectFlags(scene->GetObjectFlags() & ~OF_Transient);
+
             world->LoadScene(scene);
-            world->SetFocusScene(scene);
+            world->SetFocusScene(scene.Weak());
         }
 
         SetupDefaultResidentScene();
@@ -525,7 +525,6 @@ namespace pulsared
         delete m_assetManager;
         m_assetManager = nullptr;
         AssetDatabase::Terminate();
-        RuntimeObjectManager::Terminate();
         EditorLogRecorder::Terminate();
     }
 

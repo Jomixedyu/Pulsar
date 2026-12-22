@@ -11,6 +11,7 @@ namespace pulsared
     {
         std::filesystem::path Target;
         std::optional<std::filesystem::path> Staged;
+        bool CreateOnly = false;
     };
 
     struct AssetFileTransactionResult

@@ -91,7 +91,7 @@ namespace
     void SaveCache(uint64_t fingerprint, const std::vector<uint8_t>& data)
     {
         auto path = GetCachePath(fingerprint);
-        std::vector<char> buffer;
+        std::vector<uint8_t> buffer;
         buffer.reserve(sizeof(uint64_t) + data.size());
 
         buffer.resize(sizeof(uint64_t));
@@ -99,12 +99,12 @@ namespace
 
         buffer.insert(
             buffer.end(),
-            reinterpret_cast<const char*>(data.data()),
-            reinterpret_cast<const char*>(data.data() + data.size()));
+            data.data(),
+            data.data() + data.size());
 
         jxcorlib::FileUtil::WriteAllBytes(
             jxcorlib::StrToU8Path(path.generic_string()),
-            buffer.data(),
+            reinterpret_cast<char*>(buffer.data()),
             buffer.size());
     }
 

@@ -9,7 +9,7 @@ namespace pulsared
     static const char* kParamTypeNames[] = { "Bool", "Int", "Float", "Trigger" };
     static const char* kOpNames[]        = { "==", "!=", ">", "<", "Trigger" };
 
-    static bool DrawAssetPicker(const char* label, pulsar::ObjectPtr<pulsar::ObjectBase>& outPtr, Type* assetType)
+    static bool DrawAssetPicker(const char* label, pulsar::RCPtr<pulsar::ObjectBase>& outPtr, Type* assetType)
     {
         char buf[128];
         snprintf(buf, sizeof(buf), "%s", outPtr ? outPtr->GetName().c_str() : "(None)");
@@ -273,7 +273,7 @@ namespace pulsared
                 AssetDatabase::MarkDirty(m_assetObject);
 
             ImGui::Text("Clip:  (drag from Content Browser)");
-            pulsar::ObjectPtr<pulsar::ObjectBase> clipAsset = cast<pulsar::ObjectBase>(st.Clip);
+            pulsar::RCPtr<pulsar::ObjectBase> clipAsset = cast<pulsar::ObjectBase>(st.Clip);
             if (DrawAssetPicker("##clip", clipAsset, cltypeof<pulsar::AnimationClip>()))
             {
                 st.Clip = cast<pulsar::AnimationClip>(clipAsset);

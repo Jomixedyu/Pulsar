@@ -1,5 +1,4 @@
 #pragma once
-#include <Pulsar/IGPUResource.h>
 #include <Pulsar/Asset.h>
 #include <gfx/GFXTexture.h>
 
@@ -37,12 +36,17 @@ namespace pulsar
 {
     namespace rendering { class TextureProxy; }
 
-    class Texture : public ObjectBase, public IGPUResource
+    class Texture : public ObjectBase
     {
         CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::Texture, ObjectBase);
 
     public:
         static hash_map<TextureCompressionFormat, gfx::GFXTextureFormat>* StaticGetFormatMapping(OSPlatform platform);
+        void PostLoad() override;
+        void OnDestroy() override;
+        virtual bool UpdateRenderResource() = 0;
+        virtual void ReleaseRenderResource() = 0;
+        virtual bool IsRenderResourceCreated() const = 0;
 
         virtual int32_t GetWidth() const = 0;
         virtual int32_t GetHeight() const = 0;

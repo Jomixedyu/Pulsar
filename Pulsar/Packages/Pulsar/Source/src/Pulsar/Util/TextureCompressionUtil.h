@@ -1,4 +1,6 @@
 #pragma once
+#include <vector>
+#include <cstdint>
 #include "Pulsar/Assets/Texture2D.h"
 
 namespace pulsar

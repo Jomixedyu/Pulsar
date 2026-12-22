@@ -23,6 +23,7 @@ namespace pulsared
             entry.Backup += ".backup-" + std::string(transactionId);
             entry.Existed = std::filesystem::exists(update.Target, error);
             if (error) return { false, "Failed to inspect " + update.Target.string() + ": " + error.message() };
+            if (update.CreateOnly && entry.Existed) return { false, "Asset file already exists: " + update.Target.string() };
             if (update.Staged && !std::filesystem::is_regular_file(*update.Staged, error))
                 return { false, "Missing staged file " + update.Staged->string() };
             if (error) return { false, "Failed to inspect staged file: " + error.message() };
@@ -54,11 +55,12 @@ namespace pulsared
             entry.Touched = true;
             if (entry.Update.Staged)
                 std::filesystem::copy_file(*entry.Update.Staged, entry.Update.Target,
-                    std::filesystem::copy_options::overwrite_existing, error);
+                    entry.Update.CreateOnly ? std::filesystem::copy_options::none : std::filesystem::copy_options::overwrite_existing, error);
             else
                 std::filesystem::remove(entry.Update.Target, error);
             if (!error) continue;
 
+            if (entry.Update.CreateOnly && error == std::errc::file_exists) entry.Touched = false;
             auto message = "Failed to commit " + entry.Update.Target.string() + ": " + error.message();
             bool rollbackFailed = false;
             for (auto rollback = entries.rbegin(); rollback != entries.rend(); ++rollback)

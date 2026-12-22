@@ -1,21 +1,26 @@
 {
-    "$schema": "SbfSchema.json",
-    "Passes": [
-        {
-            "Name": "Forward",
-            "Entry": {
-                "Vertex": "VSMain",
-                "Fragment": "PSMain"
-            },
-            "Features": [
-                "FEATURE_ALPHATEST"
+    "Objects": {
+        "1": {
+            "$schema": "SbfSchema.json",
+            "Passes": [
+                {
+                    "Entry": {
+                        "Fragment": "PSMain",
+                        "Vertex": "VSMain"
+                    },
+                    "Features": [
+                        "FEATURE_ALPHATEST"
+                    ],
+                    "GraphicsPipeline": {
+                        "CullMode": "Back",
+                        "ZTestOp": "Less",
+                        "ZWriteEnabled": true
+                    },
+                    "Name": "Forward"
+                }
             ],
-            "GraphicsPipeline": {
-                "CullMode": "Back",
-                "ZWriteEnabled": true,
-                "ZTestOp": "Less"
-            }
+            "Properties": []
         }
-    ],
-    "Properties": []
+    },
+    "RootObject": 1
 }

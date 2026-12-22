@@ -49,9 +49,9 @@ namespace pulsar
     public:
         static gfx::GFXVertexLayoutDescription StaticGetVertexLayout();
 
-        virtual void Serialize(ser::Archive& s) override;
+        virtual void Serialize(SerializeContext& context) override;
 
-        static ObjectPtr<StaticMesh> StaticCreate(
+        static RCPtr<StaticMesh> StaticCreate(
             string_view name,
             array_list<StaticMeshSection>&& vertData,
             array_list<string>&& materialNames);
@@ -74,6 +74,7 @@ namespace pulsar
         // Render-side buffers live behind the proxy; usable right after EnsureGPUResource().
         std::shared_ptr<rendering::MeshProxy> GetMeshProxy() const { return m_proxy; }
     protected: // serialization data
+        BulkDataId m_sectionsBulkId = BulkDataId::create_new();
         array_list<StaticMeshSection> m_sections;
         array_list<string> m_materialNames;
     protected: // runtime data

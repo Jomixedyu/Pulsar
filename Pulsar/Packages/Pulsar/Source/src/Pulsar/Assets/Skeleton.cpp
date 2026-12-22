@@ -7,9 +7,9 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // Skeleton
     // -----------------------------------------------------------------------
-    ObjectPtr<Skeleton> Skeleton::StaticCreate(string_view name, array_list<BoneInfo>&& bones, int32_t rootBoneIndex)
+    RCPtr<Skeleton> Skeleton::StaticCreate(string_view name, array_list<BoneInfo>&& bones, int32_t rootBoneIndex)
     {
-        auto self = NewAsset<Skeleton>();
+        auto self = NewObject<Skeleton>();
         self->SetIndexName(name);
         self->m_bones = std::move(bones);
         self->m_rootBoneIndex = rootBoneIndex;
@@ -26,23 +26,23 @@ namespace pulsar
         return -1;
     }
 
-    static void ReadWriteArchiveValue(ser::Archive s, BoneInfo& v)
+    static void ReadWriteValue(ser::NodeAccessor s, BoneInfo& v)
     {
-        ser::ArchiveField(s, "Name", v.Name);
-        ser::ArchiveField(s, "Path", v.Path);
-        ser::ArchiveField(s, "ParentIndex", v.ParentIndex);
-        ser::ArchiveField(s, "LocalTranslation", v.LocalTranslation);
-        ser::ArchiveField(s, "LocalRotation", v.LocalRotation);
-        ser::ArchiveField(s, "LocalScale", v.LocalScale);
-        ser::ArchiveField(s, "BindModelMatrix", v.BindModelMatrix);
-        ser::ArchiveField(s, "InverseBindMatrix", v.InverseBindMatrix);
+        ser::Field(s, "Name", v.Name);
+        ser::Field(s, "Path", v.Path);
+        ser::Field(s, "ParentIndex", v.ParentIndex);
+        ser::Field(s, "LocalTranslation", v.LocalTranslation);
+        ser::Field(s, "LocalRotation", v.LocalRotation);
+        ser::Field(s, "LocalScale", v.LocalScale);
+        ser::Field(s, "BindModelMatrix", v.BindModelMatrix);
+        ser::Field(s, "InverseBindMatrix", v.InverseBindMatrix);
     }
 
-    void Skeleton::Serialize(ser::Archive& s)
+    void Skeleton::Serialize(SerializeContext& context)
     {
-        base::Serialize(s);
-        ser::ArchiveField(s, "RootBoneIndex", m_rootBoneIndex);
-        ser::ArchiveField(s, "Bones", m_bones);
+        auto node = context.Node;
+        ser::Field(node, "RootBoneIndex", m_rootBoneIndex);
+        ser::Field(node, "Bones", m_bones);
     }
 
 } // namespace pulsar

@@ -7,14 +7,14 @@
 namespace pulsared
 {
 
-    ObjectPtr<Scene> PrefabUtil::NewSceneFromPrefab(ObjectPtr<Prefab> prefab)
+    RCPtr<Scene> PrefabUtil::NewSceneFromPrefab(RCPtr<Prefab> prefab)
     {
         auto scene = Scene::StaticCreate(prefab->GetName());
-        scene->CombineFrom(prefab);
+        scene->CombineFrom(prefab.Weak());
         return scene;
     }
 
-    void PrefabUtil::OpenPrefab(ObjectPtr<Prefab> prefab)
+    void PrefabUtil::OpenPrefab(RCPtr<Prefab> prefab)
     {
         auto world = new EditorWorld();
         if (auto sceneEditor = SceneEditor::GetCurrent())

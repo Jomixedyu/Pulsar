@@ -18,13 +18,14 @@ namespace pulsared
         RuntimeObjectManager::GetData(&total, &pending, &alive);
         ImGui::Text("Total Obejct: %d, Pending Kill: %d, Alive: %d", (int)total, (int)pending, (int)alive);
 
-        ImGui::BeginTable("tab", 6, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable);
+        ImGui::BeginTable("tab", 7, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable);
         ImGui::TableSetupColumn("Object Name");
         ImGui::TableSetupColumn("Type");
         ImGui::TableSetupColumn("Object Handle");
         ImGui::TableSetupColumn("Persistent Path");
-        ImGui::TableSetupColumn("RCCounter");
+        ImGui::TableSetupColumn("Asset GUID");
         ImGui::TableSetupColumn("PtrUseCounter");
+        ImGui::TableSetupColumn("Strong refs");
         ImGui::TableHeadersRow();
 
         RuntimeObjectManager::ForEachObject([](auto& info) {
@@ -41,13 +42,15 @@ namespace pulsared
 
 
             ImGui::TableSetColumnIndex(3);
-            ImGui::Text(AssetDatabase::GetPathByAsset(ObjectPtrBase::SafeCreate(info.Handle)).c_str());
+            ImGui::Text(AssetDatabase::GetPathByAsset(ObjectPtrBase::FromHandle(info.Handle)).c_str());
 
             ImGui::TableSetColumnIndex(4);
-            ImGui::Text(std::to_string(RuntimeObjectManager::GetPointer(info.Handle)->RefCount()).c_str());
+            ImGui::Text((info.Pointer && info.Pointer->IsPersistent() ? info.Pointer->GetAssetGuid().to_string() : string{}).c_str());
 
             ImGui::TableSetColumnIndex(5);
             ImGui::Text(std::to_string(info.ManagedCounter).c_str());
+            ImGui::TableSetColumnIndex(6);
+            ImGui::Text("%zu", info.StrongCounter);
         });
         ImGui::EndTable();
     }

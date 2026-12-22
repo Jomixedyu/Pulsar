@@ -32,7 +32,7 @@ namespace pulsar
         LUTColorSpace m_colorSpace = LUTColorSpace::Linear;
 
         CORELIB_REFL_DECL_FIELD(m_lutTexture);
-        ObjectPtr<Texture2D> m_lutTexture;
+        RCPtr<Texture2D> m_lutTexture;
 
         bool IsEnabled() const override { return m_enabled; }
         void Blend(float weight, VolumeSettings* accumulator) override;

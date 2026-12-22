@@ -74,13 +74,13 @@ namespace pulsar
         Ticker                      GetTicker() const { return m_ticker; }
         float                       GetTotalTime() const { return m_totalTime; }
         virtual ObjectPtr<CameraComponent> GetCurrentCamera();
-        const ObjectPtr<NodeCollection>& GetScene(int index) const { return m_scenes[index]; }
+        const RCPtr<NodeCollection>& GetScene(int index) const { return m_scenes[index]; }
         ObjectPtr<NodeCollection>        GetFocusScene() const { return m_focusScene; }
         void                         SetFocusScene(ObjectPtr<NodeCollection> scene);
         // Pushes the current world display name (focused scene name) to the render scene.
         void                         SyncRenderDebugName();
         size_t                       GetSceneCount() const { return m_scenes.size(); }
-        ObjectPtr<NodeCollection>        GetResidentScene() const { return m_scenes[0]; }
+        ObjectPtr<NodeCollection>        GetResidentScene() const { return m_scenes[0].Weak(); }
 
         bool GetPlaying() const { return m_isPlaying; }
         bool GetPaused() const { return m_isPaused; }
@@ -92,9 +92,9 @@ namespace pulsar
         void ProcessInputEvent(const uinput::InputEvent& e);
 
     public: // scene managment
-        void ChangeScene(ObjectPtr<NodeCollection> scene, bool clearResidentScene = true);
-        void LoadScene(ObjectPtr<NodeCollection> scene);
-        void UnloadScene(ObjectPtr<NodeCollection> scene);
+        bool ChangeScene(RCPtr<NodeCollection> scene, bool clearResidentScene = true);
+        void LoadScene(RCPtr<NodeCollection> scene);
+        void UnloadScene(RCPtr<NodeCollection> scene);
     private:
         void InitializeResidentScene();
         void UnloadAllScene(bool unloadResidentScene = true);
@@ -141,12 +141,12 @@ namespace pulsar
     protected:
         PhysicsWorld2D* m_physicsWorld2D = nullptr;
         PhysicsWorld3D* m_physicsWorld3D = nullptr;
-        ObjectPtr<Material>                       m_defaultMaterial;
+        RCPtr<Material>                       m_defaultMaterial;
         // Shared so that update/destroy queue lambdas keep the scene alive until they run;
         // queue-ordering mistakes then degrade to no-ops instead of use-after-free.
         std::shared_ptr<RenderScene>          m_renderScene = std::make_shared<RenderScene>();
         array_list<ObjectPtr<RenderComponent>> m_dirtyRenderComponents;
-        array_list<ObjectPtr<NodeCollection>>     m_scenes;
+        array_list<RCPtr<NodeCollection>>     m_scenes;
         ObjectPtr<NodeCollection>                 m_focusScene;
         CameraManager                         m_cameraManager;
         SceneCaptureManager                   m_captureManager;

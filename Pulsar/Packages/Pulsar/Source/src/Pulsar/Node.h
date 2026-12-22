@@ -35,12 +35,9 @@ namespace pulsar
 
         friend class NodeCollection;
     public:
-        void BeginSerialize(ser::Archive& s);
-        void EndSerialize(ser::Archive& s);
+        void Serialize(SerializeContext& context) override;
+        void PostLoad() override;
 
-        // 深拷贝实例化（供 CombineFrom 使用）
-        void BeginInstantiate(const ObjectPtr<Node>& src, SceneObjectTable* objectTable);
-        void EndInstantiate(const ObjectPtr<Node>& src, SceneObjectTable* objectTable);
         bool GetIsActive() const;
         bool GetIsActiveSelf() const
         {
@@ -49,7 +46,7 @@ namespace pulsar
         void SetIsActiveSelf(bool value);
 
         ObjectPtr<Node> GetParent() const;
-        void SetParent(ObjectPtr<Node> parent);
+        bool SetParent(ObjectPtr<Node> parent);
 
         void OnActive();
         void OnInactive();
@@ -71,7 +68,6 @@ namespace pulsar
         virtual void OnTick(Ticker ticker) override;
 
     public:
-        virtual void OnConstruct() override;
         virtual void OnDestroy() override;
 
         void BeginNode(NodeCollection* collection);
@@ -105,7 +101,7 @@ namespace pulsar
         ObjectPtr<Component> GetComponent(Type* type) const;
 
         void GetAllComponents(array_list<ObjectPtr<Component>>& list);
-        const array_list<ObjectPtr<Component>>& GetAllComponentArray() const;
+        array_list<ObjectPtr<Component>> GetAllComponentArray() const;
         size_t GetComponentCount() const
         {
             return this->m_components->size();
@@ -118,7 +114,7 @@ namespace pulsar
             {
                 if (auto comp = cast<T>(item))
                 {
-                    array.push_back(comp);
+                    array.push_back(comp.Weak());
                 }
             }
         }
@@ -140,7 +136,6 @@ namespace pulsar
         void SetLayer(int32_t layer);
 
     protected:
-        ObjectPtr<Component> ConstructComponent(Type* type, const guid_t& guid = {});
         void BeginComponent(Component_ref component);
         void EndComponent(Component_ref component);
 
@@ -157,12 +152,13 @@ namespace pulsar
         bool m_active = true;
 
         CORELIB_REFL_DECL_FIELD(m_components);
-        List_sp<ObjectPtr<Component>> m_components;
+        List_sp<RCPtr<Component>> m_components;
 
         ObjectPtr<TransformComponent> m_transform = nullptr;
 
         bool m_isBegun = false;
-        NodeCollection* m_ownerCollection = nullptr;   // 静态归属，ConstructNode 时设置
+        bool m_isPlaying = false;
+        NodeCollection* m_ownerCollection = nullptr;
 
         int32_t m_layer = 0;
     };

@@ -1,17 +1,22 @@
 {
-    "$schema": "SbfSchema.json",
-    "Passes": [
-        {
-            "Name": "PostProcess",
-            "Entry": {
-                "Vertex": "BlitVSMain",
-                "Fragment": "PSMain"
-            },
-            "GraphicsPipeline": {
-                "CullMode": "None",
-                "DepthTest": false,
-                "DepthWrite": false
-            }
+    "Objects": {
+        "1": {
+            "$schema": "SbfSchema.json",
+            "Passes": [
+                {
+                    "Entry": {
+                        "Fragment": "PSMain",
+                        "Vertex": "BlitVSMain"
+                    },
+                    "GraphicsPipeline": {
+                        "CullMode": "None",
+                        "DepthTest": false,
+                        "DepthWrite": false
+                    },
+                    "Name": "PostProcess"
+                }
+            ]
         }
-    ]
+    },
+    "RootObject": 1
 }

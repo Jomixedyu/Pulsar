@@ -22,13 +22,13 @@ namespace pulsared
         if (PImGui::PropertyGroup("Material"))
         {
             PImGui::ObjectFieldProperties(
-                BoxingObjectPtrBase::StaticType(),
+                BoxingRCPtrBase::StaticType(),
                 m_assetObject->GetType(),
-                mkbox( (ObjectPtrBase)m_assetObject ).get(),
+                mkbox(static_cast<const RCPtrBase&>(m_assetObject)).get(),
                 m_assetObject.GetPtr());
         }
 
-        ObjectPtr<Material> material = cast<Material>(m_assetObject);
+        RCPtr<Material> material = cast<Material>(m_assetObject);
         if (material)
         {
             if (m_shader != material->GetShader())
@@ -93,13 +93,13 @@ namespace pulsared
                         case ShaderPropertyType::Texture2D: {
                             auto tex = material->GetTexture(name);
                             objType = Texture2DBase::StaticType();
-                            obj = mkbox((ObjectPtrBase&)tex);
+                            obj = mkbox(static_cast<const RCPtrBase&>(tex));
                             break;
                         }
                         case ShaderPropertyType::TextureCube: {
                             auto tex = material->GetTexture(name);
                             objType = Texture::StaticType();
-                            obj = mkbox((ObjectPtrBase&)tex);
+                            obj = mkbox(static_cast<const RCPtrBase&>(tex));
                             break;
                         }
                         default:
@@ -123,8 +123,8 @@ namespace pulsared
                                 break;
                             case ShaderPropertyType::Texture2D:
                             case ShaderPropertyType::TextureCube: {
-                                auto objptr = UnboxUtil::Unbox<ObjectPtrBase>(obj);
-                                ObjectPtr<Texture> tex = cast<Texture>(objptr);
+                                auto objptr = UnboxUtil::Unbox<RCPtrBase>(obj);
+                                RCPtr<Texture> tex = cast<Texture>(objptr);
                                 material->SetTexture(name, tex);
                                 break;
                             }
@@ -143,7 +143,7 @@ namespace pulsared
     void MaterialEditorWindow::OnOpen()
     {
         base::OnOpen();
-        ObjectPtr<Material> material = cast<Material>(m_assetObject);
+        RCPtr<Material> material = cast<Material>(m_assetObject);
         material->EnsureGPUResource();
         m_shader = material->GetShader();
 
@@ -163,9 +163,9 @@ namespace pulsared
         base::OnRefreshMenuContexts();
         // m_menuBarCtxs->Contexts.push_back();
     }
-    void MaterialEditorWindow::OnShaderChanged(const ObjectPtr<Shader>& newShader)
+    void MaterialEditorWindow::OnShaderChanged(const RCPtr<Shader>& newShader)
     {
-        ObjectPtr<Material> material = cast<Material>(m_assetObject);
+        RCPtr<Material> material = cast<Material>(m_assetObject);
         m_previewMeshRenderer->SetMaterial(0, material);
         (void)newShader;
     }

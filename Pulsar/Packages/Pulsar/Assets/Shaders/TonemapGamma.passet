@@ -1,44 +1,49 @@
 {
-    "$schema": "SbfSchema.json",
-    "Passes": [
-        {
-            "Name": "PostProcess",
-            "Entry": {
-                "Vertex": "BlitVSMain",
-                "Fragment": "PSMain"
-            },
-            "GraphicsPipeline": {
-                "CullMode": "None",
-                "DepthTest": false,
-                "DepthWrite": false
-            }
+    "Objects": {
+        "1": {
+            "$schema": "SbfSchema.json",
+            "Passes": [
+                {
+                    "Entry": {
+                        "Fragment": "PSMain",
+                        "Vertex": "BlitVSMain"
+                    },
+                    "GraphicsPipeline": {
+                        "CullMode": "None",
+                        "DepthTest": false,
+                        "DepthWrite": false
+                    },
+                    "Name": "PostProcess"
+                }
+            ],
+            "Properties": [
+                {
+                    "DefaultValue": "1",
+                    "Name": "_TonemappingMode",
+                    "Type": "Int"
+                },
+                {
+                    "DefaultValue": "1.0",
+                    "Name": "_Exposure",
+                    "Type": "Float"
+                },
+                {
+                    "DefaultValue": "2.2",
+                    "Name": "_Gamma",
+                    "Type": "Float"
+                },
+                {
+                    "DefaultValue": "1",
+                    "Name": "_Enabled",
+                    "Type": "Int"
+                },
+                {
+                    "DefaultValue": "1",
+                    "Name": "_ApplyGamma",
+                    "Type": "Int"
+                }
+            ]
         }
-    ],
-    "Properties": [
-        {
-            "Name": "_TonemappingMode",
-            "Type": "Int",
-            "DefaultValue": "1"
-        },
-        {
-            "Name": "_Exposure",
-            "Type": "Float",
-            "DefaultValue": "1.0"
-        },
-        {
-            "Name": "_Gamma",
-            "Type": "Float",
-            "DefaultValue": "2.2"
-        },
-        {
-            "Name": "_Enabled",
-            "Type": "Int",
-            "DefaultValue": "1"
-        },
-        {
-            "Name": "_ApplyGamma",
-            "Type": "Int",
-            "DefaultValue": "1"
-        }
-    ]
+    },
+    "RootObject": 1
 }

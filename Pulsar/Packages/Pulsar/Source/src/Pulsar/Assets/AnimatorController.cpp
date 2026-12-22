@@ -6,46 +6,46 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // 序列化辅助
     // -----------------------------------------------------------------------
-    static void ReadWriteArchiveValue(ser::Archive s, AnimatorParam& v)
+    static void ReadWriteValue(ser::NodeAccessor s, AnimatorParam& v)
     {
-        ser::ArchiveField(s, "Name", v.Name);
-        ser::ArchiveField(s, "Type", v.Type);
-        ser::ArchiveField(s, "FloatValue", v.FloatValue);
-        ser::ArchiveField(s, "IntValue", v.IntValue);
-        ser::ArchiveField(s, "BoolValue", v.BoolValue);
+        ser::Field(s, "Name", v.Name);
+        ser::Field(s, "Type", v.Type);
+        ser::Field(s, "FloatValue", v.FloatValue);
+        ser::Field(s, "IntValue", v.IntValue);
+        ser::Field(s, "BoolValue", v.BoolValue);
     }
 
-    static void ReadWriteArchiveValue(ser::Archive s, AnimatorCondition& v)
+    static void ReadWriteValue(ser::NodeAccessor s, AnimatorCondition& v)
     {
-        ser::ArchiveField(s, "ParamName", v.ParamName);
-        ser::ArchiveField(s, "Op", v.Op);
-        ser::ArchiveField(s, "Threshold", v.Threshold);
+        ser::Field(s, "ParamName", v.ParamName);
+        ser::Field(s, "Op", v.Op);
+        ser::Field(s, "Threshold", v.Threshold);
     }
 
-    static void ReadWriteArchiveValue(ser::Archive s, AnimatorTransition& v)
+    static void ReadWriteValue(ser::NodeAccessor s, AnimatorTransition& v)
     {
-        ser::ArchiveField(s, "FromState", v.FromState);
-        ser::ArchiveField(s, "ToState", v.ToState);
-        ser::ArchiveField(s, "HasExitTime", v.HasExitTime);
-        ser::ArchiveField(s, "ExitTime", v.ExitTime);
-        ser::ArchiveField(s, "Duration", v.Duration);
-        ser::ArchiveField(s, "Conditions", v.Conditions);
+        ser::Field(s, "FromState", v.FromState);
+        ser::Field(s, "ToState", v.ToState);
+        ser::Field(s, "HasExitTime", v.HasExitTime);
+        ser::Field(s, "ExitTime", v.ExitTime);
+        ser::Field(s, "Duration", v.Duration);
+        ser::Field(s, "Conditions", v.Conditions);
     }
 
-    static void ReadWriteArchiveValue(ser::Archive s, AnimatorState& v)
+    static void ReadWriteValue(ser::NodeAccessor s, AnimatorState& v)
     {
-        ser::ArchiveField(s, "Name", v.Name);
-        ser::ArchiveField(s, "Clip", v.Clip);
-        ser::ArchiveField(s, "Speed", v.Speed);
-        ser::ArchiveField(s, "Loop", v.Loop);
+        ser::Field(s, "Name", v.Name);
+        ser::Field(s, "Clip", v.Clip);
+        ser::Field(s, "Speed", v.Speed);
+        ser::Field(s, "Loop", v.Loop);
     }
 
     // -----------------------------------------------------------------------
     // AnimatorController
     // -----------------------------------------------------------------------
-    ObjectPtr<AnimatorController> AnimatorController::StaticCreate(string_view name)
+    RCPtr<AnimatorController> AnimatorController::StaticCreate(string_view name)
     {
-        auto self = NewAsset<AnimatorController>();
+        auto self = NewObject<AnimatorController>();
         self->SetIndexName(name);
         return self;
     }
@@ -110,14 +110,14 @@ namespace pulsar
     }
 
     // --- Serialize ---
-    void AnimatorController::Serialize(ser::Archive& s)
+    void AnimatorController::Serialize(SerializeContext& context)
     {
-        base::Serialize(s);
-        ser::ArchiveField(s, "DefaultState", m_defaultState);
-        ser::ArchiveField(s, "Params", m_params);
-        ser::ArchiveField(s, "Transitions", m_transitions);
-        ser::ArchiveField(s, "States", m_states);
-        if (s.IsReading() && m_defaultState.empty() && !m_states.empty())
+        auto node = context.Node;
+        ser::Field(node, "DefaultState", m_defaultState);
+        ser::Field(node, "Params", m_params);
+        ser::Field(node, "Transitions", m_transitions);
+        ser::Field(node, "States", m_states);
+        if (node.IsReading() && m_defaultState.empty() && !m_states.empty())
             m_defaultState = m_states.front().Name;
     }
 

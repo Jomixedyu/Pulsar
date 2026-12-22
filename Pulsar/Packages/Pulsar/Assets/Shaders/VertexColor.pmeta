@@ -1,9 +1,12 @@
 {
-    "ExtraFiles": [],
-    "Guid": "a2b74bf755ea46f6723e3ab4216b3fda",
-    "Tags": {},
-    "Type": "pulsar::Shader",
-	"Dependencies": [
-		
-	]
+    "AssetGuid": "a2b74bf755ea46f6723e3ab4216b3fda",
+    "Dependencies": [],
+    "Objects": {
+        "1": {
+            "Name": "VertexColor",
+            "Type": "pulsar::Shader"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

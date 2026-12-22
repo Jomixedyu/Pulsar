@@ -1,8 +1,12 @@
 {
+    "AssetGuid": "0870a734c6c77b499c879ce01cdff774",
     "Dependencies": [],
-    "ExtraFiles": {},
-    "Guid": "0870a734c6c77b499c879ce01cdff774",
-    "Tags": {},
-    "Type": "pulsar::Texture2D",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "rustediron2_normal",
+            "Type": "pulsar::Texture2D"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

@@ -1,10 +1,14 @@
 {
+    "AssetGuid": "d84a9e20859aa1711d15d20dffe7a7fd",
     "Dependencies": [
         "d84cd443a99b59c9e18f0f917d50a951"
     ],
-    "ExtraFiles": {},
-    "Guid": "d84a9e20859aa1711d15d20dffe7a7fd",
-    "Tags": {},
-    "Type": "pulsar::Material",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "Error",
+            "Type": "pulsar::Material"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

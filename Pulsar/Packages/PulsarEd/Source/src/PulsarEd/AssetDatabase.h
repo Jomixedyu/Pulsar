@@ -13,36 +13,12 @@ CORELIB_DECL_LIST(pulsared::guid_t);
 
 namespace pulsared
 {
-    class AssetMetaData : public Object
-    {
-        CORELIB_DEF_TYPE(AssemblyObject_pulsared, pulsared::AssetMetaData, Object);
-
-    public:
-        CORELIB_REFL_DECL_FIELD(Type);
-        string Type;
-
-        CORELIB_REFL_DECL_FIELD(Guid);
-        guid_t Guid;
-
-        CORELIB_REFL_DECL_FIELD(Dependencies)
-        List_sp<guid_t> Dependencies;
-
-        CORELIB_REFL_DECL_FIELD(WeakDependencies);
-        List_sp<guid_t> WeakDependencies;
-
-        CORELIB_REFL_DECL_FIELD(ExtraFiles);
-        List_sp<string> ExtraFiles;
-
-        CORELIB_REFL_DECL_FIELD(Tags);
-        List_sp<string> Tags;
-    };
-
-    CORELIB_DECL_SHORTSPTR(AssetMetaData);
+    SPtr<AssetMetaData> ReadAssetMeta(const std::filesystem::path& path);
 
     struct AssetFileNode : public FileTreeNode<AssetFileNode>
     {
     public:
-        AssetMetaData_sp AssetMeta;
+        SPtr<AssetMetaData> AssetMeta;
         bool IsSelected = false;
         bool IsCollapsed = false;
 
@@ -89,21 +65,23 @@ namespace pulsared
 
         static array_list<ProgramPackage> GetPackageInfos();
 
-        static ObjectPtr<ObjectBase> LoadAssetAtPath(string_view path);
-        static ObjectPtr<ObjectBase> LoadAssetById(guid_t id);
+        static RCPtr<ObjectBase> LoadAssetAtPath(string_view path);
+        static RCPtr<ObjectBase> LoadAssetById(guid_t id);
         static bool ExistsAssetPath(string_view path);
         static string GetPathByGuid(guid_t id);
         static string GetPathByAsset(const ObjectPtrBase& asset);
+        static string GetPathByAsset(const RCPtrBase& asset) { return GetPathByAsset(asset.Weak()); }
         static guid_t GetGuidByPath(string_view path);
         static string GetUniquePath(string_view path);
 
         static bool ExistsAsset(const ObjectPtr<ObjectBase>& asset);
-        static void ReloadAsset(guid_t id);
-        static void Save(const ObjectPtr<ObjectBase>& asset);
+        static bool ExistsAsset(const RCPtrBase& asset) { return ExistsAsset(asset.Weak()); }
+        static bool Save(const ObjectPtr<ObjectBase>& asset);
+        static bool Save(const RCPtrBase& asset) { return Save(asset.Weak()); }
         static void SaveAll();
-        // format. Remove after the serialization migration is done.
-        static void NewAsset(string_view folderPath, string_view assetName, Type* assetType);
+        static void CreateAsset(string_view folderPath, string_view assetName, Type* assetType);
         static bool CreateAsset(const ObjectPtr<ObjectBase>& asset, string_view path);
+        static bool CreateAsset(const RCPtrBase& asset, string_view path) { return CreateAsset(asset.Weak(), path); }
         // Delete assets without folder
         static bool DeleteAssets(const array_list<string>& assetPaths, array_list<string>* errinfo = nullptr);
         // Only empty folders can be deleted
@@ -117,9 +95,12 @@ namespace pulsared
         static bool Rename(string_view srcAsset, string_view dstAsset);
 
         static void MarkDirty(const ObjectPtr<ObjectBase>& asset) noexcept;
+        static void MarkDirty(const RCPtrBase& asset) noexcept { MarkDirty(asset.Weak()); }
         static bool IsDirty(const ObjectPtr<ObjectBase>& asset) noexcept;
+        static bool IsDirty(const RCPtrBase& asset) noexcept { return IsDirty(asset.Weak()); }
         static bool IsDirtyHandle(const guid_t& asset) noexcept;
         static void ResolveDirty(const ObjectPtr<ObjectBase>& asset) noexcept;
+        static void ResolveDirty(const RCPtrBase& asset) noexcept { ResolveDirty(asset.Weak()); }
 
 
         static inline const char* FileTreeRootPath = "Packages";

@@ -50,7 +50,7 @@ namespace pulsar
     {
         for (size_t i = 1; i < m_scenes.size(); ++i)
         {
-            target->LoadScene(InstantiateAsset(m_scenes[i]));
+            target->LoadScene(m_scenes[i]->InstantiateRuntime());
         }
     }
 
@@ -63,7 +63,8 @@ namespace pulsar
         {
             subsystem->OnBeginPlay();
         }
-        for (auto& scene : m_scenes)
+        auto scenes = m_scenes;
+        for (auto& scene : scenes)
         {
             if (scene)
             {
@@ -80,7 +81,8 @@ namespace pulsar
             return;
         m_isPlaying = false;
         m_isPaused = false;
-        for (auto& scene : m_scenes)
+        auto scenes = m_scenes;
+        for (auto& scene : scenes)
         {
             if (scene)
             {
@@ -222,30 +224,27 @@ namespace pulsar
             });
     }
 
-    void World::ChangeScene(ObjectPtr<NodeCollection> scene, bool clearResidentScene)
+    bool World::ChangeScene(RCPtr<NodeCollection> scene, bool clearResidentScene)
     {
-        if (clearResidentScene)
-        {
-            UnloadAllScene(true);
-            InitializeResidentScene();
-        }
-        else
-        {
-            UnloadAllScene(false);
-        }
+        if (!scene || scene->GetWorld() || std::ranges::contains(m_scenes, scene)) return false;
+        UnloadAllScene(clearResidentScene);
+        if (m_scenes.empty()) InitializeResidentScene();
         LoadScene(scene);
+        SetFocusScene(scene.Weak());
+        return true;
     }
 
-    void World::LoadScene(ObjectPtr<NodeCollection> scene)
+    void World::LoadScene(RCPtr<NodeCollection> scene)
     {
-        assert(scene && "LoadScene with an empty scene handle");
+        if (!scene || scene->GetWorld() || std::ranges::contains(m_scenes, scene)) return;
         m_scenes.push_back(scene);
-        this->OnSceneLoading(scene);
+        this->OnSceneLoading(scene.Weak());
         scene->BeginScene(this);
+        if (m_isPlaying) scene->BeginPlay();
         SyncRenderDebugName();
     }
 
-    void World::UnloadScene(ObjectPtr<NodeCollection> scene)
+    void World::UnloadScene(RCPtr<NodeCollection> scene)
     {
         const auto it = std::ranges::find(m_scenes, scene);
         if (it == m_scenes.end())
@@ -254,7 +253,8 @@ namespace pulsar
         }
         if (it == m_scenes.begin())
         {
-            OnUnloadingResidentScene(scene);
+            if (m_scenes.size() > 1) return;
+            OnUnloadingResidentScene(scene.Weak());
         }
         else
         {
@@ -263,29 +263,29 @@ namespace pulsar
                 m_focusScene = GetResidentScene();
             }
         }
-        OnSceneUnloading(scene);
+        OnSceneUnloading(scene.Weak());
+        if (m_isPlaying) scene->EndPlay();
         scene->EndScene();
-        m_scenes.erase(it);
+        std::erase(m_scenes, scene);
         SyncRenderDebugName();
+        DestroyObject(scene);
     }
 
     void World::InitializeResidentScene()
     {
-        auto scene = Scene::StaticCreate("ResidentScene");
-        scene->SetObjectFlags(scene->GetObjectFlags() | OF_Transient & ~OF_Instantiable);
+        auto scene = NewObject<Scene>();
+        scene->SetName("ResidentScene");
 
         LoadScene(scene);
-        OnLoadingResidentScene(scene);
+        OnLoadingResidentScene(scene.Weak());
     }
 
     void World::UnloadAllScene(bool unloadResidentScene)
     {
         auto scenes = m_scenes;
-        auto startIndex = unloadResidentScene ? 0 : 1;
-        for (int i = (int)scenes.size() - 1; i >= 0; i--)
-        {
-            UnloadScene(scenes[i]);
-        }
+        const size_t keep = unloadResidentScene ? 0 : 1;
+        for (size_t index = scenes.size(); index > keep; --index)
+            UnloadScene(scenes[index - 1]);
     }
 
     void World::OnLoadingResidentScene(ObjectPtr<NodeCollection> scene)
@@ -450,6 +450,7 @@ namespace pulsar
 
     void World::OnWorldEnd()
     {
+        if (m_isPlaying) EndPlay();
         for (auto& subsystem : m_subsystems)
         {
             subsystem->OnTerminate();

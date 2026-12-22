@@ -1,8 +1,12 @@
 {
+    "AssetGuid": "7925438ae4736e4d93077b862a6d3b0e",
     "Dependencies": [],
-    "ExtraFiles": {},
-    "Guid": "7925438ae4736e4d93077b862a6d3b0e",
-    "Tags": {},
-    "Type": "pulsar::Texture2D",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "prof",
+            "Type": "pulsar::Texture2D"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

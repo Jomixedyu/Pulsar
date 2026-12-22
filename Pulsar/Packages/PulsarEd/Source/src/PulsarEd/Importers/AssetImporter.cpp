@@ -1,7 +1,20 @@
 #include "Importers/AssetImporter.h"
+#include <PulsarEd/AssetDatabase.h>
 
 namespace pulsared
 {
+
+    bool CreateImportedAsset(const RCPtr<ObjectBase>& asset, string_view path, array_list<RCPtr<ObjectBase>>& importedAssets)
+    {
+        if (!AssetDatabase::CreateAsset(asset, AssetDatabase::GetUniquePath(path)))
+        {
+            Logger::Log("Failed to import asset: " + string(path), LogLevel::Error);
+            if (asset && !asset->IsPersistent()) DestroyObject(asset);
+            return false;
+        }
+        importedAssets.push_back(asset);
+        return true;
+    }
 
     bool AssetImporterFactory::IsSupportFormat(string_view format) const
     {

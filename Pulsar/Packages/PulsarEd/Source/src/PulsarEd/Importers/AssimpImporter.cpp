@@ -90,7 +90,7 @@ namespace pulsared
         const array_list<string>& materialNames,
         AssimpImporterSettings* settings,
         const string& meshFolder,
-        array_list<ObjectPtr<ObjectBase>>& importedAssets,
+        array_list<RCPtr<ObjectBase>>& importedAssets,
         auto&& setMaterialFn)
     {
         const auto policy = settings->MaterialPolicy;
@@ -100,7 +100,7 @@ namespace pulsared
         for (size_t i = 0; i < materialCount; ++i)
         {
             const string& matName = (i < materialNames.size()) ? materialNames[i] : string();
-            ObjectPtr<Material> foundMaterial;
+            RCPtr<Material> foundMaterial;
 
             if (policy == MatchPolicy::Match || policy == MatchPolicy::MatchOrCreate)
             {
@@ -122,8 +122,7 @@ namespace pulsared
                 if (shader)
                 {
                     foundMaterial = Material::StaticCreate(shader, matName);
-                    AssetDatabase::CreateAsset(foundMaterial, AssetDatabase::GetUniquePath(meshFolder + "/" + matName));
-                    importedAssets.push_back(foundMaterial);
+                    if (!CreateImportedAsset(foundMaterial, meshFolder + "/" + matName, importedAssets)) continue;
                 }
             }
 
@@ -168,7 +167,7 @@ namespace pulsared
         }
     }
 
-    static ObjectPtr<Skeleton> BuildSkeleton(const aiScene* scene, const string& name)
+    static RCPtr<Skeleton> BuildSkeleton(const aiScene* scene, const string& name)
     {
         // Collect all bone names from all meshes
         hash_set<string> boneNames;
@@ -287,7 +286,7 @@ namespace pulsared
     // -----------------------------------------------------------------------
     // Mesh processing
     // -----------------------------------------------------------------------
-    static ObjectPtr<StaticMesh> ProcessStaticMesh(
+    static RCPtr<StaticMesh> ProcessStaticMesh(
         const aiScene* scene,
         const aiMesh* mesh,
         const string& name,
@@ -362,11 +361,11 @@ namespace pulsared
         return StaticMesh::StaticCreate(name, std::move(sections), std::move(materialNames));
     }
 
-    static ObjectPtr<SkinnedMesh> ProcessSkinnedMesh(
+    static RCPtr<SkinnedMesh> ProcessSkinnedMesh(
         const aiScene* scene,
         const aiMesh* mesh,
         const string& name,
-        ObjectPtr<Skeleton> skeleton,
+        RCPtr<Skeleton> skeleton,
         bool recomputeTangents,
         bool useMikktspace)
     {
@@ -493,12 +492,12 @@ namespace pulsared
     // -----------------------------------------------------------------------
     // Animation extraction
     // -----------------------------------------------------------------------
-    static array_list<ObjectPtr<AnimationClip>> BuildAnimationClips(
+    static array_list<RCPtr<AnimationClip>> BuildAnimationClips(
         const aiScene* scene,
-        ObjectPtr<Skeleton> skeleton,
+        RCPtr<Skeleton> skeleton,
         const string& filename)
     {
-        array_list<ObjectPtr<AnimationClip>> clips;
+        array_list<RCPtr<AnimationClip>> clips;
         if (!scene->HasAnimations() || !skeleton)
             return clips;
 
@@ -574,12 +573,12 @@ namespace pulsared
     static void ProcessNode(
         const aiNode* aiNode,
         ObjectPtr<Node> parentNode,
-        ObjectPtr<Prefab> prefab,
+        RCPtr<Prefab> prefab,
         const aiScene* scene,
         AssimpImporterSettings* settings,
         const string& meshFolder,
-        array_list<ObjectPtr<ObjectBase>>& importedAssets,
-        ObjectPtr<Skeleton> skeleton)
+        array_list<RCPtr<ObjectBase>>& importedAssets,
+        RCPtr<Skeleton> skeleton)
     {
         auto newNode = prefab->NewNode(aiNode->mName.C_Str(), parentNode);
 
@@ -606,26 +605,26 @@ namespace pulsared
             {
                 if (auto skinnedMesh = ProcessSkinnedMesh(scene, mesh, meshName, skeleton, settings->RecomputeTangents, settings->UseMikktspace))
                 {
-                    const auto meshPath = AssetDatabase::GetUniquePath(meshFolder + "/" + skinnedMesh->GetName());
-                    AssetDatabase::CreateAsset(skinnedMesh, meshPath);
-                    auto renderer = newNode->AddComponent<SkinnedMeshRendererComponent>();
-                    renderer->SetSkinnedMesh(skinnedMesh);
-                    ApplyMaterialPolicy(skinnedMesh->GetMaterialCount(), skinnedMesh->GetMaterialNames(), settings, meshFolder, importedAssets,
-                        [renderer](int idx, ObjectPtr<Material> mat) { renderer->SetMaterial(idx, mat); });
-                    importedAssets.push_back(skinnedMesh);
+                    if (CreateImportedAsset(skinnedMesh, meshFolder + "/" + skinnedMesh->GetName(), importedAssets))
+                    {
+                        auto renderer = newNode->AddComponent<SkinnedMeshRendererComponent>();
+                        renderer->SetSkinnedMesh(skinnedMesh);
+                        ApplyMaterialPolicy(skinnedMesh->GetMaterialCount(), skinnedMesh->GetMaterialNames(), settings, meshFolder, importedAssets,
+                            [renderer](int idx, RCPtr<Material> mat) { renderer->SetMaterial(idx, mat); });
+                    }
                 }
             }
             else
             {
                 if (auto staticMesh = ProcessStaticMesh(scene, mesh, meshName, settings->RecomputeTangents, settings->UseMikktspace))
                 {
-                    const auto meshPath = AssetDatabase::GetUniquePath(meshFolder + "/" + staticMesh->GetName());
-                    AssetDatabase::CreateAsset(staticMesh, meshPath);
-                    auto renderer = newNode->AddComponent<StaticMeshRendererComponent>();
-                    renderer->SetStaticMesh(staticMesh);
-                    ApplyMaterialPolicy(staticMesh->GetMaterialCount(), staticMesh->GetMaterialNames(), settings, meshFolder, importedAssets,
-                        [renderer](int idx, ObjectPtr<Material> mat) { renderer->SetMaterial(idx, mat); });
-                    importedAssets.push_back(staticMesh);
+                    if (CreateImportedAsset(staticMesh, meshFolder + "/" + staticMesh->GetName(), importedAssets))
+                    {
+                        auto renderer = newNode->AddComponent<StaticMeshRendererComponent>();
+                        renderer->SetStaticMesh(staticMesh);
+                        ApplyMaterialPolicy(staticMesh->GetMaterialCount(), staticMesh->GetMaterialNames(), settings, meshFolder, importedAssets,
+                            [renderer](int idx, RCPtr<Material> mat) { renderer->SetMaterial(idx, mat); });
+                    }
                 }
             }
         }
@@ -640,10 +639,10 @@ namespace pulsared
     // -----------------------------------------------------------------------
     // Main Import
     // -----------------------------------------------------------------------
-    array_list<ObjectPtr<ObjectBase>> AssimpImporter::Import(AssetImporterSettings* settings)
+    array_list<RCPtr<ObjectBase>> AssimpImporter::Import(AssetImporterSettings* settings)
     {
         AssimpImporterSettings* aiSettings = static_cast<AssimpImporterSettings*>(settings);
-        array_list<ObjectPtr<ObjectBase>> importedAssets;
+        array_list<RCPtr<ObjectBase>> importedAssets;
 
         for (auto& importFile : *settings->ImportFiles)
         {
@@ -678,12 +677,13 @@ namespace pulsared
             }
 
             // Build Skeleton first (needed for skinned meshes and animation)
-            ObjectPtr<Skeleton> skeleton = BuildSkeleton(scene, filename + "Skeleton");
+            RCPtr<Skeleton> skeleton = BuildSkeleton(scene, filename + "Skeleton");
             if (skeleton)
             {
-                const auto skeletonPath = AssetDatabase::GetUniquePath(targetMeshFolder + "/" + skeleton->GetName());
-                AssetDatabase::CreateAsset(skeleton, skeletonPath);
-                importedAssets.push_back(skeleton);
+                if (!CreateImportedAsset(skeleton, targetMeshFolder + "/" + skeleton->GetName(), importedAssets))
+                {
+                    continue;
+                }
             }
 
             // Build Prefab
@@ -707,7 +707,7 @@ namespace pulsared
 
             // Post-process: bind SkinnedMeshRendererComponents to skeleton root
             int skinnedRendererCount = 0;
-            for (auto& node : *prefab->GetNodes())
+            for (auto node : prefab->GetNodes())
             {
                 if (!node) continue;
                 if (auto renderer = node->GetComponent<SkinnedMeshRendererComponent>())
@@ -721,7 +721,7 @@ namespace pulsared
                             {
                                 const string& rootBoneName = skel->GetBones()[rootIdx].Name;
                                 ObjectPtr<Node> rootBoneNode;
-                                for (const auto& n : *prefab->GetNodes())
+                                for (const auto& n : prefab->GetNodes())
                                 {
                                     if (n->GetName() == rootBoneName)
                                     {
@@ -750,14 +750,11 @@ namespace pulsared
                 auto clips = BuildAnimationClips(scene, skeleton, filename);
                 for (auto& clip : clips)
                 {
-                    const auto clipPath = AssetDatabase::GetUniquePath(targetMeshFolder + "/" + clip->GetName());
-                    AssetDatabase::CreateAsset(clip, clipPath);
-                    importedAssets.push_back(clip);
+                    CreateImportedAsset(clip, targetMeshFolder + "/" + clip->GetName(), importedAssets);
                 }
             }
 
-            AssetDatabase::CreateAsset(prefab, AssetDatabase::GetUniquePath(targetMeshFolder + "/" + filename + "Prefab"));
-            importedAssets.push_back(prefab);
+            CreateImportedAsset(prefab, targetMeshFolder + "/" + filename + "Prefab", importedAssets);
         }
 
         return importedAssets;

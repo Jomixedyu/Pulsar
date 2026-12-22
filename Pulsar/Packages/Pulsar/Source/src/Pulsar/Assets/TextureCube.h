@@ -1,4 +1,5 @@
 #pragma once
+#include <Pulsar/BulkData.h>
 #include "Texture.h"
 
 namespace pulsar::rendering
@@ -14,13 +15,13 @@ namespace pulsar
         CORELIB_DEF_TYPE(AssemblyObject_pulsar, pulsar::TextureCube, Texture);
 
     public:
-        bool EnsureGPUResource() override;
-        void DestroyGPUResource() override;
-        bool IsCreatedGPUResource() const override { return m_isCreatedGPUResource; }
+        bool UpdateRenderResource() override;
+        void ReleaseRenderResource() override;
+        bool IsRenderResourceCreated() const override { return m_isCreatedGPUResource; }
         gfx::GFXTexturePtr GetGfxTexture() const override;
 
     public:
-        array_list<uint8_t> m_originData;
+        BulkDataPtr m_originData;
 
         std::shared_ptr<rendering::TextureProxy> m_proxy;
 

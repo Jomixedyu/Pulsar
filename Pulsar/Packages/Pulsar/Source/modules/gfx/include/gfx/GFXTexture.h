@@ -57,6 +57,7 @@ namespace gfx
         virtual GFXTexture2DViewPtr Get2DView(size_t index = 0) = 0;
         virtual uint32_t GetSampleCount() const { return 1; }
         virtual const GFXSamplerConfig& GetSamplerConfig() const { return m_samplerConfig; }
+        void SetSamplerConfig(const GFXSamplerConfig& config) { m_samplerConfig = config; }
 
         // Opaque backend-specific bindable view handle (vulkan: the VkImageView;
         // dx12 would be a SRV descriptor handle). Usable e.g. as imgui's ImTextureID

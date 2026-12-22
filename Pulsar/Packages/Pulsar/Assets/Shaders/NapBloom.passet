@@ -1,42 +1,47 @@
 {
-    "$schema": "../../../Pulsar/Assets/Shaders/SbfSchema.json",
-    "Passes": [
-        {
-            "Name": "BloomDownsample",
-            "Entry": {
-                "Vertex": "BlitVSMain",
-                "Fragment": "DownsamplePSMain"
-            },
-            "GraphicsPipeline": {
-                "CullMode": "None",
-                "ZWriteEnabled": false,
-                "ZTestOp": "Never"
-            }
-        },
-        {
-            "Name": "BloomGaussFilter",
-            "Entry": {
-                "Vertex": "BlitVSMain",
-                "Fragment": "GaussFilterPSMain"
-            },
-            "GraphicsPipeline": {
-                "CullMode": "None",
-                "ZWriteEnabled": false,
-                "ZTestOp": "Never"
-            }
-        },
-        {
-            "Name": "BloomCombine",
-            "Entry": {
-                "Vertex": "BlitVSMain",
-                "Fragment": "CombinePSMain"
-            },
-            "GraphicsPipeline": {
-                "CullMode": "None",
-                "ZWriteEnabled": false,
-                "ZTestOp": "Never"
-            }
+    "Objects": {
+        "1": {
+            "$schema": "../../../Pulsar/Assets/Shaders/SbfSchema.json",
+            "Passes": [
+                {
+                    "Entry": {
+                        "Fragment": "DownsamplePSMain",
+                        "Vertex": "BlitVSMain"
+                    },
+                    "GraphicsPipeline": {
+                        "CullMode": "None",
+                        "ZTestOp": "Never",
+                        "ZWriteEnabled": false
+                    },
+                    "Name": "BloomDownsample"
+                },
+                {
+                    "Entry": {
+                        "Fragment": "GaussFilterPSMain",
+                        "Vertex": "BlitVSMain"
+                    },
+                    "GraphicsPipeline": {
+                        "CullMode": "None",
+                        "ZTestOp": "Never",
+                        "ZWriteEnabled": false
+                    },
+                    "Name": "BloomGaussFilter"
+                },
+                {
+                    "Entry": {
+                        "Fragment": "CombinePSMain",
+                        "Vertex": "BlitVSMain"
+                    },
+                    "GraphicsPipeline": {
+                        "CullMode": "None",
+                        "ZTestOp": "Never",
+                        "ZWriteEnabled": false
+                    },
+                    "Name": "BloomCombine"
+                }
+            ],
+            "Properties": []
         }
-    ],
-    "Properties": []
+    },
+    "RootObject": 1
 }

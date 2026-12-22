@@ -4,7 +4,7 @@
 #include "World.h"
 #include <Pulsar/Components/Component.h>
 #include <Pulsar/Logger.h>
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 #include <Pulsar/TransformUtil.h>
 #include <stack>
 #include <utility>
@@ -13,145 +13,30 @@ using namespace std;
 
 namespace pulsar
 {
-    void Node::BeginSerialize(ser::Archive& s)
+    void Node::Serialize(SerializeContext& context)
     {
-        if (s.IsWriting())
+        auto node = context.Node;
+        ser::Field(node, "IsActive", m_active);
+        ser::Field(node, "Layer", m_layer);
+        context.EmbeddedField("Components", m_components);
+        ser::Field(node, "TemplateSource", m_templateLocalId);
+        ObjectPtr<NodeCollection> collection;
+        if (m_ownerCollection) collection = ObjectPtr<NodeCollection>::FromHandle(m_ownerCollection->GetObjectHandle());
+        ser::Field(node, "Collection", collection);
+        if (node.IsReading())
         {
-            auto name = GetName();
-            ser::ArchiveField(s, "Name", name);
-            ser::ArchiveField(s, "IsActive", m_active);
-            ser::ArchiveField(s, "Layer", m_layer);
-            size_t count = m_components->size();
-            auto components = s.Field("Components");
-            if (components.Array(count))
-            {
-                for (size_t i = 0; i < count; ++i)
-                {
-                    auto& component = m_components->at(i);
-                    auto item = components.Element(i);
-                    if (item.Object())
-                    {
-                        TypeHandle typeHandle{ component->GetType() };
-                        ser::ArchiveField(item, "$type", typeHandle);
-                        std::string idStr = component->GetAssetLocalId().to_string();
-                        ser::ArchiveField(item, "Id", idStr);
-                        component->Serialize(item);   // fields inline at the component element
-                    }
-                }
-            }
-        }
-        else
-        {
-            std::string name;
-            if (ser::ArchiveField(s, "Name", name))
-            {
-                SetName(name);
-            }
-            ser::ArchiveField(s, "IsActive", m_active);
-            ser::ArchiveField(s, "Layer", m_layer);
-            // stub pass: create components and register them in the object table;
-            // component data is filled in EndSerialize, after every node exists.
-            size_t count = 0;
-            auto components = s.Field("Components");
-            if (components.Array(count))
-            {
-                for (size_t i = 0; i < count; ++i)
-                {
-                    auto item = components.Element(i);
-                    if (item.Object())
-                    {
-                        TypeHandle typeHandle;
-                        const bool typeValid = ser::ArchiveField(item, "$type", typeHandle);
-                        std::string idStr;
-                        const bool idValid = ser::ArchiveField(item, "Id", idStr);
-                        if (typeValid && idValid && typeHandle &&
-                            typeHandle.Value->IsSubclassOf(Component::StaticType()))
-                        {
-                            auto comp = ConstructComponent(typeHandle.Value, guid_t::parse(idStr));
-                            GetOwnerNodeCollection()->RegisterSceneObject(comp->GetAssetLocalId(), comp);
-                        }
-                    }
-                }
-            }
+            RemoveMissingSceneObjects(m_components);
+            m_ownerCollection = collection.GetPtr();
+            m_transform = cast<TransformComponent>(GetComponent(cltypeof<TransformComponent>()));
         }
     }
 
-    void Node::BeginInstantiate(const ObjectPtr<Node>& src, SceneObjectTable* objectTable)
+    void Node::PostLoad()
     {
-        // 复制节点级别的纯值字段，不触发任何生命周期回调
-        m_active = src->m_active;
-        m_layer = src->m_layer;
-        // 为每个 srcComp 创建对应新组件（新 GUID），并以 srcComp 旧 GUID 作为 key 注册进重定向表
-        for (auto& srcComp : src->GetAllComponentArray())
-        {
-            auto newComp = ConstructComponent(srcComp->GetType());
-            objectTable->emplace(srcComp->GetAssetLocalId(), newComp);
-        }
+        base::PostLoad();
+        if (m_transform) m_transform->MakeTransformChanged();
     }
 
-    void Node::EndInstantiate(const ObjectPtr<Node>& src, SceneObjectTable* objectTable)
-    {
-        // 反序列化每个 component 的数据，SceneObjectPtr 引用通过 objectTable 重定向
-        auto& srcComps = src->GetAllComponentArray();
-        auto& newComps = GetAllComponentArray();
-        assert(srcComps.size() == newComps.size());
-        for (size_t i = 0; i < srcComps.size(); ++i)
-        {
-            ser::ArchiveValue root;
-            root.SetObject();
-            auto writeS = CreateObjectArchive(root);
-            srcComps[i]->Serialize(writeS);
-            const auto& readRoot = root;
-            auto readS = CreateObjectArchive(readRoot);
-            newComps[i]->Serialize(readS);
-            ResolveSceneObjectReferences(*newComps[i].GetObjectPointer(), *objectTable,
-                src->GetOwnerNodeCollection()->GetAssetGuid());
-        }
-    }
-
-    void Node::EndSerialize(ser::Archive& s)
-    {
-        if (s.IsWriting())
-            return;
-        size_t count = 0;
-        auto components = s.Field("Components");
-        if (components.Array(count))
-        {
-            for (size_t i = 0; i < count; ++i)
-            {
-                auto item = components.Element(i);
-                if (item.Object())
-                {
-                    std::string idStr;
-                    if (ser::ArchiveField(item, "Id", idStr))
-                    {
-                        const auto guid = guid_t::parse(idStr);
-                        Component* target = nullptr;
-                        for (auto& component : *m_components)
-                        {
-                            if (component->GetAssetLocalId() == guid)
-                            {
-                                target = component.GetPtr();
-                                break;
-                            }
-                        }
-                        if (target)
-                        {
-                            target->Serialize(item);
-                            GetOwnerNodeCollection()->ResolveSceneObjectReferences(*target);
-                        }
-                        else
-                        {
-                            auto log = std::format(
-                                "During the deserialization process in Node, the component cannot be created. node: {}, comp-id: {}",
-                                this->GetName(), idStr);
-                            Logger::Log(log, LogLevel::Warning);
-                        }
-                    }
-                }
-            }
-        }
-    }
     bool Node::GetIsActive() const
     {
         ObjectPtr<Node> node = self_ptr();
@@ -179,18 +64,9 @@ namespace pulsar
             return;
         }
         m_active = value;
-
-        for (auto child : *GetTransform()->GetChildren())
-        {
-            if (child->GetNode()->GetIsActiveSelf())
-            {
-                child->GetNode()->OnParentActiveChanged();
-            }
-        }
-        if (value)
-            OnActive();
-        else
-            OnInactive();
+        if (!m_isBegun) return;
+        if (auto parent = GetParent(); parent && !parent->GetIsActive()) return;
+        OnParentActiveChanged();
     }
     ObjectPtr<Node> Node::GetParent() const
     {
@@ -200,43 +76,43 @@ namespace pulsar
         }
         return {};
     }
-    void Node::SetParent(ObjectPtr<Node> parent)
+    bool Node::SetParent(ObjectPtr<Node> parent)
     {
-        // 如果当前是 root 节点，从 collection 的 rootNodes 里移除
-        auto collection = GetOwnerNodeCollection();
-        if (collection && !GetTransform()->GetParent())
-        {
-            collection->UnregisterRootNode(self_ptr());
-        }
-        GetTransform()->SetParent(parent->GetTransform());
+        if (!m_transform || parent.IsMissing() || (parent && !parent->GetTransform())) return false;
+        return m_transform->SetParent(parent ? parent->GetTransform() : nullptr);
     }
     void Node::OnActive()
     {
-        for (auto& comp : *m_components)
-        {
-            BeginComponent(comp);
-        }
+        auto components = *m_components;
+        for (auto& component : components)
+            if (component) BeginComponent(component.Weak());
     }
     void Node::OnInactive()
     {
-        for (auto& comp : *m_components)
-        {
-            EndComponent(comp);
-        }
+        EndPlay();
+        auto components = *m_components;
+        for (auto& component : components)
+            EndComponent(component.Weak());
     }
 
     void Node::OnParentActiveChanged()
     {
-        if (m_isBegun)
+        if (!m_isBegun) return;
+        if (GetIsActive())
         {
-            if (GetIsActive())
-            {
-                OnActive();
-            }
-            else
-            {
-                OnInactive();
-            }
+            OnActive();
+            if (GetRuntimeWorld()->GetPlaying()) BeginPlay();
+        }
+        else
+        {
+            OnInactive();
+        }
+        auto children = *GetTransform()->GetChildren();
+        for (const auto& child : children)
+        {
+            if (!child) continue;
+            auto node = child->GetNode();
+            if (node && node->GetIsActiveSelf()) node->OnParentActiveChanged();
         }
     }
 
@@ -275,31 +151,28 @@ namespace pulsar
 
     Node::Node()
     {
-        m_flags |= OF_LifecycleManaged;
-        this->m_components = mksptr(new List<ObjectPtr<Component>>);
+        this->m_components = mksptr(new List<RCPtr<Component>>);
     }
     Node::~Node()
     {
 
     }
 
-    void Node::OnConstruct()
-    {
-        this->AddComponent<TransformComponent>();
-    }
-
     void Node::OnDestroy()
     {
         base::OnDestroy();
 
-        for (auto& child : *GetTransform()->GetChildren())
+        if (auto transform = GetTransform())
         {
-            DestroyObject(child->GetNode());
+            transform->SetParent(nullptr);
+            auto children = *transform->GetChildren();
+            for (const auto& child : children)
+                if (child) DestroyObject(child->GetNode());
         }
 
         for (auto& comp : *m_components)
         {
-            DestroyObject(comp, true);
+            DestroyObject(comp);
         }
     }
 
@@ -316,6 +189,7 @@ namespace pulsar
 
     void Node::EndNode()
     {
+        if (!m_isBegun) return;
         if (GetIsActive())
         {
             OnInactive();
@@ -325,6 +199,8 @@ namespace pulsar
 
     void Node::BeginPlay()
     {
+        if (m_isPlaying) return;
+        m_isPlaying = true;
         auto comps = *this->m_components;
         for (auto& comp : comps)
         {
@@ -337,6 +213,8 @@ namespace pulsar
 
     void Node::EndPlay()
     {
+        if (!m_isPlaying) return;
+        m_isPlaying = false;
         auto comps = *this->m_components;
         for (auto& comp : comps)
         {
@@ -347,22 +225,19 @@ namespace pulsar
         }
     }
 
-    ObjectPtr<Component> Node::ConstructComponent(Type* type, const guid_t& guid)
+    ObjectPtr<Component> Node::AddComponent(Type* type, ObjectFlags flags)
     {
-        Object_sp obj = type->CreateSharedInstance({});
-        SPtr<Component> newComponent = sptr_cast<Component>(obj);
-        newComponent->SceneObjectConstruct(guid);
-
-        ObjectPtr<Component> component = ObjectPtr<Component>::FromHandle(newComponent->GetObjectHandle());
-
-        // init
+        if (!type || !type->IsSubclassOf(cltypeof<Component>())) return {};
+        if (HasObjectFlags(OF_Transient)) flags |= OF_Transient;
+        auto component = cast<Component>(NewObject(type, flags));
+        if (!component) return {};
         component->m_ownerNode = self_ptr();
         component->m_ownerNodePtr = this;
 
         bool isTransform = type->IsSubclassOf(cltypeof<TransformComponent>());
         if (!m_components->empty() && isTransform)
         {
-            DestroyObject(m_components->at(0), true);
+            DestroyObject(m_components->at(0));
             m_components->at(0) = component;
         }
         else
@@ -371,49 +246,38 @@ namespace pulsar
         }
         if (isTransform)
         {
-            m_transform = cast<TransformComponent>(component);
+            m_transform = cast<TransformComponent>(component.Weak());
         }
 
-        return component;
-    }
-
-    ObjectPtr<Component> Node::AddComponent(Type* type, ObjectFlags flags)
-    {
-        auto component = ConstructComponent(type, {});
-        if (flags != OF_NoFlag)
+        if (m_isBegun && GetIsActive())
         {
-            component->SetObjectFlags(component->GetObjectFlags() | flags);
-        }
-
-        if (m_isBegun && GetOwnerNodeCollection()->GetWorld())
-        {
-            BeginComponent(component);
+            BeginComponent(component.Weak());
             component->OnTransformChanged();
-            if (GetRuntimeWorld()->GetPlaying())
+            if (m_isPlaying)
             {
                 component->BeginPlay();
             }
         }
 
-        return component;
+        return component.Weak();
     }
 
     void Node::DestroyComponent(ObjectPtr<Component> component)
     {
-        auto it = std::ranges::find(*m_components, component);
+        auto it = std::ranges::find(*m_components, component.GetHandle(), &RCPtr<Component>::GetHandle);
         if (it == m_components->end())
         {
             return;
         }
-        if (m_isBegun)
+        if (m_isBegun && GetIsActive())
         {
-            if (GetRuntimeWorld()->GetPlaying())
+            if (m_isPlaying)
             {
                 component->EndPlay();
             }
             EndComponent(component);
         }
-        DestroyObject(component, true);
+        DestroyObject(component);
         m_components->erase(it);
     }
     int Node::IndexOf(ObjectPtr<Component> component) const
@@ -435,7 +299,7 @@ namespace pulsar
         {
             if (type->IsInstanceOfType(item.GetPtr()))
             {
-                return item;
+                return item.Weak();
             }
         }
         return nullptr;
@@ -445,12 +309,15 @@ namespace pulsar
     {
         for (auto& item : *this->m_components)
         {
-            list.push_back(item);
+            list.push_back(item.Weak());
         }
     }
-    const array_list<ObjectPtr<Component>>& Node::GetAllComponentArray() const
+    array_list<ObjectPtr<Component>> Node::GetAllComponentArray() const
     {
-        return *this->m_components;
+        array_list<ObjectPtr<Component>> result;
+        result.reserve(m_components->size());
+        for (const auto& component : *m_components) result.push_back(component.Weak());
+        return result;
     }
 
     void Node::SendMessage(MessageId id)

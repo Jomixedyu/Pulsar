@@ -8,9 +8,7 @@
 #include <Pulsar/ObjectBase.h>
 #include <Pulsar/Logger.h>
 #include <CoreLib/File.h>
-#include <CoreLib.Serialization/JsonSerializer.h>
 #include <CoreLib.Serialization/JsonFormat.h>
-#include <PulsarEd/EditorBlobManager.h>
 #include <algorithm>
 #include <cctype>
 
@@ -52,8 +50,7 @@ namespace pulsared
 
         try
         {
-            auto json = FileUtil::ReadAllText(pmetaPath);
-            return ser::JsonSerializer::Deserialize<AssetMetaData>(json);
+            return ReadAssetMeta(pmetaPath);
         }
         catch (...)
         {
@@ -162,7 +159,7 @@ namespace pulsared
     void ShaderHotReloadWatcher::ReloadShader(const jxcorlib::guid_t& guid)
     {
         // 2. 通知所有引用该 shader 的 Material 清理 binding
-        auto shader = pulsar::RuntimeAssetManager::GetLoadedAssetByGuid<pulsar::Shader>(guid);
+        auto shader = pulsar::PersistentManager::GetLoadedAssetByGuid<pulsar::Shader>(guid);
         if (shader)
         {
             // Source changed: drop variants so they recompile (config may be
@@ -205,10 +202,10 @@ namespace pulsared
             return;
         }
 
-        if (meta->Type != "pulsar::Shader")
+        if (meta->GetRootType() != "pulsar::Shader")
             return; // Not a shader asset, ignore
 
-        auto shader = pulsar::RuntimeAssetManager::GetLoadedAssetByGuid<pulsar::Shader>(meta->Guid);
+        auto shader = pulsar::PersistentManager::GetLoadedAssetByGuid<pulsar::Shader>(meta->Guid);
         if (!shader)
         {
             // Shader not currently loaded, no need to hot-reload
@@ -219,10 +216,28 @@ namespace pulsared
         {
             auto fileJson = FileUtil::ReadAllText(paPath);
             auto root = ser::json::Parse(fileJson);
-            EditorBlobManager::AssetScope blobScope(meta->Guid);
-            const auto& readRoot = *root;
-            auto serializer = pulsar::CreateObjectArchive(readRoot);
-            shader->Serialize(serializer);
+            if (!root)
+            {
+                pulsar::Logger::Log("Invalid shader JSON: " + paPath.string(), pulsar::LogLevel::Error);
+                return;
+            }
+            auto* asset = pulsar::PersistentManager::Find(meta->Guid);
+            if (!asset || asset->GetLocalId(shader.GetHandle()) != meta->RootObject) return;
+            auto data = asset->FindRootObjectData(ser::NodeAccessor::CreateReader(*root));
+            if (!data.IsValid())
+            {
+                pulsar::Logger::Log("Shader root object missing or mismatched: " + paPath.string(), pulsar::LogLevel::Error);
+                return;
+            }
+            pulsar::AssetBulkSerializer bulk(asset->GetBulkDataManager());
+            pulsar::SerializeContext context(data, bulk);
+            shader->Serialize(context);
+            if (data.HasError())
+            {
+                pulsar::Logger::Log("Failed to deserialize shader: " + paPath.string(), pulsar::LogLevel::Error);
+                return;
+            }
+            shader->PostLoad();
             shader->EnsureGPUResource(); // re-sync the render proxy (created on demand if unused)
 
             pulsar::Logger::Log("Shader asset data reloaded: " + paPath.string());

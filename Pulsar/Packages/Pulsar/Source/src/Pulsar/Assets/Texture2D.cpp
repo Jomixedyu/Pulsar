@@ -1,15 +1,18 @@
 #include <CoreLib/File.h>
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 #include <Pulsar/Application.h>
 #include <Pulsar/Assets/Texture2D.h>
 #include <Pulsar/Util/TextureCompressionUtil.h>
 #include <Pulsar/Rendering/RenderThread.h>
 #include <Pulsar/Rendering/TextureProxy.h>
 #include <gfx/GFXImage.h>
+#include <Pulsar/Logger.h>
+#include <stdexcept>
 
 namespace pulsar
 {
     Texture2D::Texture2D()
+        : m_proxy(std::make_shared<rendering::TextureProxy>())
     {
     }
     Texture2D::~Texture2D() = default;
@@ -22,63 +25,65 @@ namespace pulsar
         e = (T)value;
     }
 
-    void Texture2D::Serialize(ser::Archive& s)
+    void Texture2D::Serialize(SerializeContext& context)
     {
-        base::Serialize(s);
+        auto node = context.Node;
 
-        ser::ArchiveBlobHandle originMemoryBlob;
-        if (s.IsWriting())
+        const bool originMemoryAccepted = context.BulkField(NAMEOF(m_originMemory), m_originMemory);
+
+        ser::Field(node, "IsCompressedNativeData", m_compressedOriginImage);
+        ser::Field(node, "Size", m_textureSize);
+        ser::Field(node, "ChannelCount", m_channelCount);
+        ser::Field(node, "CompressedFormat", m_compressionFormat);
+        ser::Field(node, "SamplerFilter", m_samplerFilter);
+        ser::Field(node, "SamplerAddressMode", m_samplerAddressMode);
+
+        if (node.IsReading() && originMemoryAccepted)
         {
-            assert(m_loadedOriginMemory);
-            if (!WriteBlobData(GetAssetGuid(), m_originMemory.data(), m_originMemory.size(), originMemoryBlob))
-            {
-                s.Fail();
-                return;
-            }
-        }
-        const bool originMemoryAccepted = ser::ArchiveField(s, NAMEOF(m_originMemory), originMemoryBlob);
-
-        ser::ArchiveField(s, "IsCompressedNativeData", m_compressedOriginImage);
-        ser::ArchiveField(s, "Size", m_textureSize);
-        ser::ArchiveField(s, "ChannelCount", m_channelCount);
-        ser::ArchiveField(s, "CompressedFormat", m_compressionFormat);
-
-        if (s.IsReading() && originMemoryAccepted)
-        {
-            if (ReadBlobData(originMemoryBlob, m_originMemory))
-                m_loadedOriginMemory = true;
+            m_gpuResourceDirty = !node.HasError();
+            m_samplerDirty = !node.HasError();
         }
     }
 
-    void Texture2D::OnDestroy()
-    {
-        base::OnDestroy();
-        this->DestroyGPUResource();
-    }
+
     void Texture2D::FromNativeData(const uint8_t* data, size_t length, bool compressed, int width, int height, int channel)
     {
-        m_originMemory.resize(length);
-        std::memcpy(m_originMemory.data(), data, length);
+        std::vector<uint8_t> bytes(length);
+        if (length) std::memcpy(bytes.data(), data, length);
+        if (!m_originMemory)
+        {
+            m_originMemory = BulkDataManager::Create(std::move(bytes));
+            base::PostEditChange(nullptr);
+        }
+        else m_originMemory->Replace(std::move(bytes));
         m_compressedOriginImage = compressed;
         m_textureSize.x = width;
         m_textureSize.y = height;
         m_channelCount = channel;
-        m_loadedOriginMemory = true;
         m_gpuResourceDirty = true;
+        UpdateRenderResource();
     }
+    void Texture2D::SetCompressedFormat(TextureCompressionFormat value)
+    {
+        if (m_compressionFormat == value) return;
+        m_compressionFormat = value;
+        m_gpuResourceDirty = true;
+        if (m_originMemory) UpdateRenderResource();
+    }
+
     void Texture2D::PostEditChange(FieldInfo* info)
     {
         base::PostEditChange(info);
+        if (!info) return;
         auto name = info->GetName();
-        if (name == NAMEOF(m_compressionFormat) ||
-            name == NAMEOF(m_samplerFilter) ||
-            name == NAMEOF(m_samplerAddressMode))
-        {
+        if (name == NAMEOF(m_compressionFormat))
             m_gpuResourceDirty = true;
-            EnsureGPUResource();
-            SendOuterDependencyMsg(DependencyObjectState::Modified);
-        }
+        else if (name == NAMEOF(m_samplerFilter) || name == NAMEOF(m_samplerAddressMode))
+            m_samplerDirty = true;
+        else
+            return;
 
+        if (UpdateRenderResource()) SendOuterDependencyMsg(DependencyObjectState::Modified);
     }
 
     static gfx::GFXTextureFormat _GetTextureFormat(TextureCompressionFormat format)
@@ -86,71 +91,84 @@ namespace pulsar
         return Texture2D::StaticGetFormatMapping(OSPlatform::Windows64)->at(format);
     }
 
-    bool Texture2D::EnsureGPUResource()
+    bool Texture2D::UpdateRenderResource()
     {
-        if (IsCreatedGPUResource() && !m_gpuResourceDirty)
-        {
-            return true;
-        }
-
-        m_gpuResourceDirty = false;
-
-        auto targetGfxFormat = _GetTextureFormat(m_compressionFormat);
-
-        array_list<uint8_t> data{};
-#ifdef WITH_EDITOR
-        {
-            array_list<uint8_t> uncompressedData;
-            if (m_compressedOriginImage)
-            {
-                uncompressedData = gfx::LoadImageFromMemory(m_originMemory.data(), m_originMemory.size(),
-                                                                   nullptr, nullptr, nullptr, m_channelCount);
-            }
-            else
-            {
-                uncompressedData = m_originMemory;
-            }
-            m_cachedUncompressedRawSize = uncompressedData.size();
-
-            auto compressedData = TextureCompressionUtil::Compress(
-                std::move(uncompressedData),
-                m_textureSize.x,
-                m_textureSize.y,
-                m_channelCount,
-                targetGfxFormat);
-            data = std::move(compressedData);
-        }
-#else
-        // TODO: runtime path - load from pre-baked native data
-        // data = ...
-#endif
-
-        m_cachedNativeSize = data.size();
-
-        m_isCreatedGPUResource = true;
+        if (m_originMemory && m_originMemory->GetRevision() != m_uploadedRevision) m_gpuResourceDirty = true;
+        if (IsRenderResourceCreated() && !m_gpuResourceDirty && !m_samplerDirty) return true;
+        auto* renderThread = Application::GetRenderThread();
+        if (!renderThread) return false;
 
         SamplerConfig samplerConfig;
         samplerConfig.Filter = GetSamplerFilter();
         samplerConfig.AddressMode = GetSamplerAddressMode();
 
-        // 句柄分配线程安全，主线程立即拿到句柄；纹理创建与数据上传投递到渲染线程异步执行。
-        // EnsureGPUResource 只在游戏线程调用（由 Material::BuildRenderData 等驱动），
-        // 投递创建保证渲染线程消费快照前资源已就绪。
-        // Init is re-init safe: a dirty rebuild reuses the same proxy object, so
-        // render-side holders (materials) see the new texture automatically.
-        if (!m_proxy)
-            m_proxy = std::make_shared<rendering::TextureProxy>();
+        if (IsRenderResourceCreated() && !m_gpuResourceDirty)
+        {
+            auto proxy = m_proxy;
+            renderThread->EnqueueUpdate_AnyThread(
+                [proxy = std::move(proxy), samplerConfig](gfx::GFXResourceRegistry*)
+                {
+                    proxy->UpdateSampler(samplerConfig);
+                });
+            m_samplerDirty = false;
+            return true;
+        }
 
-        auto proxy = m_proxy;
-        const int32_t w = m_textureSize.x;
-        const int32_t h = m_textureSize.y;
-        Application::GetRenderThread()->EnqueueUpdate_AnyThread(
-            [proxy = std::move(proxy), w, h, targetGfxFormat, samplerConfig, data = std::move(data)](gfx::GFXResourceRegistry*) mutable
+        if (!m_originMemory || m_originMemory->GetSize() == 0 ||
+            m_textureSize.x <= 0 || m_textureSize.y <= 0 || m_channelCount < 1 || m_channelCount > 4) return false;
+
+        try
+        {
+            const auto targetGfxFormat = _GetTextureFormat(m_compressionFormat);
+            std::vector<uint8_t> data;
+            size_t rawSize = 0;
+#ifdef WITH_EDITOR
+            std::vector<uint8_t> uncompressedData;
             {
-                proxy->Init(w, h, targetGfxFormat, samplerConfig, std::move(data));
-            });
+                auto origin = m_originMemory->Read();
+                if (m_compressedOriginImage)
+                {
+                    uncompressedData = gfx::LoadImageFromMemory(origin.data(), origin.size(),
+                        nullptr, nullptr, nullptr, m_channelCount);
+                }
+                else
+                {
+                    uncompressedData.assign(origin.Bytes().begin(), origin.Bytes().end());
+                }
+            }
+            if (uncompressedData.empty()) return false;
+            rawSize = uncompressedData.size();
+            data = TextureCompressionUtil::Compress(std::move(uncompressedData),
+                m_textureSize.x, m_textureSize.y, m_channelCount, targetGfxFormat);
+#else
+            return false;
+#endif
+            if (data.empty()) return false;
+            const auto nativeSize = data.size();
+            if (!m_proxy) m_proxy = std::make_shared<rendering::TextureProxy>();
+            auto proxy = m_proxy;
+            const auto width = m_textureSize.x;
+            const auto height = m_textureSize.y;
+            renderThread->EnqueueUpdate_AnyThread(
+                [proxy = std::move(proxy), width, height, targetGfxFormat, samplerConfig, data = std::move(data)](gfx::GFXResourceRegistry*) mutable
+                {
+                    proxy->Init(width, height, targetGfxFormat, samplerConfig, std::move(data));
+                });
 
-        return true;
+            m_cachedUncompressedRawSize = rawSize;
+            m_cachedNativeSize = nativeSize;
+            m_uploadedRevision = m_originMemory->GetRevision();
+            m_gpuResourceDirty = false;
+            m_samplerDirty = false;
+            m_isCreatedGPUResource = true;
+            m_originMemory->Unload();
+            return true;
+        }
+        catch (const std::exception& error)
+        {
+            Logger::Log("Failed to rebuild texture " + GetName() + ": " + error.what(), LogLevel::Error);
+            return false;
+        }
     }
 
     gfx::GFXTexturePtr Texture2D::GetGfxTexture() const
@@ -158,9 +176,9 @@ namespace pulsar
         return m_proxy ? m_proxy->GetTexture() : nullptr;
     }
 
-    void Texture2D::DestroyGPUResource()
+    void Texture2D::ReleaseRenderResource()
     {
-        if (!IsCreatedGPUResource())
+        if (!IsRenderResourceCreated())
         {
             return;
         }
@@ -168,15 +186,16 @@ namespace pulsar
 
         if (auto proxy = std::move(m_proxy))
         {
-            Application::GetRenderThread()->EnqueueDestroy_AnyThread(
-                [proxy = std::move(proxy)](gfx::GFXResourceRegistry*)
-                {
-                    proxy->Release();
-                });
+            if (auto* renderThread = Application::GetRenderThread())
+                renderThread->EnqueueDestroy_AnyThread(
+                    [proxy = std::move(proxy)](gfx::GFXResourceRegistry*)
+                    {
+                        proxy->Release();
+                    });
         }
     }
 
-    bool Texture2D::IsCreatedGPUResource() const
+    bool Texture2D::IsRenderResourceCreated() const
     {
         return m_isCreatedGPUResource;
     }

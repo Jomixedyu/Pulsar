@@ -1,25 +1,30 @@
 {
-    "$schema": "SbfSchema.json",
-    "Passes": [
-        {
-            "Name": "Forward",
-            "Entry": {
-                "Vertex": "VSMain",
-                "Fragment": "PSMain"
-            },
-            "GraphicsPipeline": {
-                "CullMode": "Back",
-                "ZWriteEnabled": true,
-                "ZTestOp": "Less"
-            }
+    "Objects": {
+        "1": {
+            "$schema": "SbfSchema.json",
+            "Passes": [
+                {
+                    "Entry": {
+                        "Fragment": "PSMain",
+                        "Vertex": "VSMain"
+                    },
+                    "GraphicsPipeline": {
+                        "CullMode": "Back",
+                        "ZTestOp": "Less",
+                        "ZWriteEnabled": true
+                    },
+                    "Name": "Forward"
+                }
+            ],
+            "Properties": [
+                {
+                    "DefaultValue": "0",
+                    "Label": "Channel Index",
+                    "Name": "_ChannelIndex",
+                    "Type": "Int"
+                }
+            ]
         }
-    ],
-    "Properties": [
-        {
-            "Label": "Channel Index",
-            "Name": "_ChannelIndex",
-            "Type": "Int",
-            "DefaultValue": "0"
-        }
-    ]
+    },
+    "RootObject": 1
 }

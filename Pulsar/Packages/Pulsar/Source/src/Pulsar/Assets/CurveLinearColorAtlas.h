@@ -15,11 +15,12 @@ namespace pulsar
         CORELIB_CLASS_ATTR(new CreateAssetAttribute);
     public:
         CurveLinearColorAtlas();
-        void Serialize(ser::Archive& s) override;
+        void Serialize(SerializeContext& context) override;
+        void PostLoad() override;
         void Generate();
-        bool EnsureGPUResource() override;
-        void DestroyGPUResource() override;
-        bool IsCreatedGPUResource() const override { return m_isCreatedGpuResource; }
+        bool UpdateRenderResource() override;
+        void ReleaseRenderResource() override;
+        bool IsRenderResourceCreated() const override { return m_isCreatedGpuResource; }
         int32_t GetWidth() const override;
         int32_t GetHeight() const override;
         gfx::GFXTexturePtr GetGfxTexture() const override;
@@ -39,7 +40,7 @@ namespace pulsar
         int m_height;
 
         CORELIB_REFL_DECL_FIELD(m_colorCurveAssets, new ListItemAttribute(cltypeof<CurveLinearColor>()));
-        List_sp<ObjectPtr<CurveLinearColor>> m_colorCurveAssets;
+        List_sp<RCPtr<CurveLinearColor>> m_colorCurveAssets;
 
         bool m_isCreatedGpuResource = false;
         array_list<Color4b> m_bitmap;

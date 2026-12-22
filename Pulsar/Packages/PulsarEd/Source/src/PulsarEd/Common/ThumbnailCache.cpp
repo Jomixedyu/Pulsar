@@ -62,22 +62,25 @@ namespace pulsared
         int decodedW = srcW;
         int decodedH = srcH;
 
-        if (texture2d->IsOriginMemoryLoaded() && texture2d->GetOriginCompressedBinarySize() > 0)
+        if (auto bulk = texture2d->GetOriginBulkData(); bulk && bulk->GetSize() > 0)
         {
+            auto origin = bulk->Read();
             if (texture2d->IsOriginMemoryCompressed())
             {
-                decodedRGBA = gfx::LoadImageFromMemory(
-                    texture2d->GetOriginMemoryData(),
-                    texture2d->GetOriginCompressedBinarySize(),
-                    nullptr, nullptr, nullptr, 4);
+                decodedRGBA = std::vector<uint8_t>(gfx::LoadImageFromMemory(
+                    origin.data(),
+                    origin.size(),
+                    nullptr, nullptr, nullptr, 4));
             }
             else
             {
                 decodedRGBA.assign(
-                    texture2d->GetOriginMemoryData(),
-                    texture2d->GetOriginMemoryData() + texture2d->GetOriginCompressedBinarySize());
+                    origin.data(),
+                    origin.data() + origin.size());
             }
         }
+
+        if (auto bulk = texture2d->GetOriginBulkData()) bulk->Unload();
 
         if (decodedRGBA.empty())
         {
@@ -167,9 +170,9 @@ namespace pulsared
     {
         // Wrap the pixels in a Texture2D asset; the pool owns its GPU
         // lifecycle and publishes the imgui image handle from the render thread.
-        auto tex = pulsar::NewAsset<pulsar::Texture2D>();
-        tex->FromNativeData(rgba, static_cast<size_t>(width) * height * 4, false, width, height, 4);
+        auto tex = pulsar::NewObject<pulsar::Texture2D>(pulsar::OF_Transient);
         tex->SetCompressedFormat(pulsar::TextureCompressionFormat::BitmapRGBA8);
+        tex->FromNativeData(rgba, static_cast<size_t>(width) * height * 4, false, width, height, 4);
         m_pool.Register(index_string(assetGuid.to_string()), tex);
     }
 

@@ -14,9 +14,9 @@ namespace pulsar
         CORELIB_CLASS_ATTR(new CreateAssetAttribute);
     public:
         RenderTextureCube();
-        bool EnsureGPUResource() override;
-        void DestroyGPUResource() override;
-        bool IsCreatedGPUResource() const override;
+        bool UpdateRenderResource() override;
+        void ReleaseRenderResource() override;
+        bool IsRenderResourceCreated() const override;
         int32_t GetWidth() const override;
         int32_t GetHeight() const override;
         gfx::GFXTexturePtr GetGfxTexture() const override;

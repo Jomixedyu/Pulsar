@@ -1,7 +1,6 @@
 #include "Importers/ImageImporter.h"
 
-#include "AssetDatabase.h"
-
+#include <CoreLib/File.h>
 #include <Pulsar/Assets/Texture2D.h>
 #include <gfx/GFXImage.h>
 #include <algorithm>
@@ -28,12 +27,12 @@ namespace pulsared
                lower.find("_specular") != std::string::npos;
     }
 
-    array_list<ObjectPtr<ObjectBase>> ImageImporter::Import(AssetImporterSettings* settings)
+    array_list<RCPtr<ObjectBase>> ImageImporter::Import(AssetImporterSettings* settings)
     {
-        array_list<ObjectPtr<ObjectBase>> importAssets;
+        array_list<RCPtr<ObjectBase>> importAssets;
         for (auto& file : *settings->ImportFiles)
         {
-            auto asset = NewAsset<Texture2D>();
+            auto asset = NewObject<Texture2D>();
 
             std::filesystem::path filePath = file;
 
@@ -43,7 +42,6 @@ namespace pulsared
 
             gfx::LoadImageInfo(fileBytes.data(), fileBytes.size(), &width, &height, &channel);
 
-            asset->FromNativeData(fileBytes.data(), fileBytes.size(), true, width, height, channel);
 
             auto fileName = PathUtil::GetFilenameWithoutExt(file.filename().string());
             if (IsNormalMapByFileName(fileName))
@@ -55,10 +53,9 @@ namespace pulsared
                 asset->SetCompressedFormat(TextureCompressionFormat::MaskRGBA_Compressed);
             }
 
-            auto assetPath = settings->ImportingTargetFolder + "/" + fileName;
-            assetPath = AssetDatabase::GetUniquePath(assetPath);
-            AssetDatabase::CreateAsset(asset, assetPath);
-            importAssets.push_back(asset);
+            asset->FromNativeData(fileBytes.data(), fileBytes.size(), true, width, height, channel);
+
+            CreateImportedAsset(asset, settings->ImportingTargetFolder + "/" + fileName, importAssets);
         }
 
         return importAssets;

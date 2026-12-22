@@ -2,7 +2,6 @@
 
 #include "Texture2DBase.h"
 #include "RenderTextureFormats.h"
-#include <Pulsar/IGPUResource.h>
 #include <gfx/GFXFrameBufferObject.h>
 #include <gfx/GFXTexture.h>
 
@@ -24,9 +23,8 @@ namespace pulsar
     public:
         RenderTexture();
         ~RenderTexture() override;
-        void OnDestroy() override;
 
-        void Serialize(ser::Archive& s) override;
+        void Serialize(SerializeContext& context) override;
 
         // Texture
         int32_t GetWidth() const override { return m_width; }
@@ -43,10 +41,9 @@ namespace pulsar
         static std::optional<RenderTextureColorFormat> FromGFXColorFormat(gfx::GFXTextureFormat format);
         static std::optional<RenderTextureDepthFormat> FromGFXDepthFormat(gfx::GFXTextureFormat format);
 
-        // IGPUResource
-        bool EnsureGPUResource() override;
-        void DestroyGPUResource() override;
-        bool IsCreatedGPUResource() const override;
+        bool UpdateRenderResource() override;
+        void ReleaseRenderResource() override;
+        bool IsRenderResourceCreated() const override;
         void EnableRenderTarget();
         void DisableRenderTarget();
 
@@ -60,7 +57,7 @@ namespace pulsar
         bool m_createdGPUResource = false;
         std::shared_ptr<rendering::RenderTextureProxy> m_proxy;
 
-        // Set by PostEditChange; EnsureGPUResource rebuilds the proxy when dirty.
+        // Set by PostEditChange; UpdateRenderResource rebuilds the proxy when dirty.
         bool m_gpuResourceDirty = false;
 
     public:

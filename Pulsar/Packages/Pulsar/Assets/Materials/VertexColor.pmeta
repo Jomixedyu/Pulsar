@@ -1,10 +1,14 @@
 {
+    "AssetGuid": "de4801ce1fd5b143b66616080924178f",
     "Dependencies": [
         "a2b74bf755ea46f6723e3ab4216b3fda"
     ],
-    "ExtraFiles": {},
-    "Guid": "de4801ce1fd5b143b66616080924178f",
-    "Tags": {},
-    "Type": "pulsar::Material",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "VertexColor",
+            "Type": "pulsar::Material"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

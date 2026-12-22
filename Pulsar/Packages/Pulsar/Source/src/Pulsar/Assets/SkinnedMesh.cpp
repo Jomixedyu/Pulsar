@@ -1,7 +1,7 @@
 #include <sstream>
 #include "Assets/SkinnedMesh.h"
 
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 #include <Pulsar/Rendering/MeshProxy.h>
 #include <Pulsar/Application.h>
 #include <Pulsar/Rendering/RenderThread.h>
@@ -152,30 +152,27 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // Serialize  （v2: SkeletonSerialize 以 GUID 引用方式存储）
     // -----------------------------------------------------------------------
-    void SkinnedMesh::Serialize(ser::Archive& s)
+    void SkinnedMesh::Serialize(SerializeContext& context)
     {
-        base::Serialize(s);
-        ser::ArchiveField(s, "Skeleton", m_skeleton);
-        ser::ArchiveField(s, "MaterialNames", m_materialNames);
-        // vertex data: packed binary, carried by the blob channel
-        ser::ArchiveBlobHandle sectionsBlob;
-        std::vector<uint8_t> packed;
-        if (s.IsWriting())
+        auto node = context.Node;
+        ser::Field(node, "Skeleton", m_skeleton);
+        ser::Field(node, "MaterialNames", m_materialNames);
+        BulkDataPtr bulk;
+        if (node.IsWriting())
         {
             std::stringstream ss;
             sser::ReadWriteStream(ss, true, m_sections);
-            packed.assign(std::istreambuf_iterator<char>(ss), std::istreambuf_iterator<char>{});
-            if (!WriteBlobData(GetAssetGuid(), packed.data(), packed.size(), sectionsBlob))
-            {
-                s.Fail();
-                return;
-            }
+            std::vector<uint8_t> packed(std::istreambuf_iterator<char>(ss), {});
+            bulk = BulkDataManager::Create(std::move(packed), m_sectionsBulkId);
         }
-        const bool sectionsAccepted = ser::ArchiveField(s, "Sections", sectionsBlob);
-        if (s.IsReading() && sectionsAccepted)
+        const bool sectionsAccepted = context.BulkField("Sections", bulk);
+        if (node.IsReading() && sectionsAccepted && !node.HasError())
         {
-            if (ReadBlobData(sectionsBlob, packed))
+            m_sections.clear();
+            if (bulk) m_sectionsBulkId = bulk->GetId();
+            if (bulk && bulk->GetSize())
             {
+                auto packed = bulk->Read();
                 array_list<SkinnedMeshSection> sections;
                 std::stringstream ss;
                 ss.write(reinterpret_cast<const char*>(packed.data()), static_cast<std::streamsize>(packed.size()));
@@ -188,13 +185,13 @@ namespace pulsar
     // -----------------------------------------------------------------------
     // StaticCreate
     // -----------------------------------------------------------------------
-    ObjectPtr<SkinnedMesh> SkinnedMesh::StaticCreate(
+    RCPtr<SkinnedMesh> SkinnedMesh::StaticCreate(
         string_view                      name,
-        ObjectPtr<Skeleton>                  skeleton,
+        RCPtr<Skeleton>                  skeleton,
         array_list<SkinnedMeshSection>&& sections,
         array_list<string>&&             materialNames)
     {
-        auto self = NewAsset<SkinnedMesh>();
+        auto self = NewObject<SkinnedMesh>();
         self->SetIndexName(name);
         self->m_skeleton      = skeleton;
         self->m_sections      = std::move(sections);

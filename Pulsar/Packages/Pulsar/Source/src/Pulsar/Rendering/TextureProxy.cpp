@@ -47,6 +47,11 @@ namespace pulsar::rendering
         m_initialized = true;
     }
 
+    void TextureProxy::UpdateSampler(const gfx::GFXSamplerConfig& sampler)
+    {
+        if (m_texture) m_texture->SetSamplerConfig(sampler);
+    }
+
     void TextureProxy::Release()
     {
         // Member reset only; the registry defers the actual GPU destruction.

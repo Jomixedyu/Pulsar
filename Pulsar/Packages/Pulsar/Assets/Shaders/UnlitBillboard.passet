@@ -1,36 +1,41 @@
 {
-    "$schema": "SbfSchema.json",
-    "Passes": [
-        {
-            "Name": "Forward",
-            "Entry": {
-                "Vertex": "VSMain",
-                "Fragment": "PSMain"
-            },
-            "Features": [],
-            "GraphicsPipeline": {
-                "CullMode": "None",
-                "ZWriteEnabled": false,
-                "ZTestOp": "Always",
-                "Blend_Enabled": true,
-                "Blend_Src": "SrcAlpha",
-                "Blend_Dst": "OneMinusSrcAlpha"
-            }
+    "Objects": {
+        "1": {
+            "$schema": "SbfSchema.json",
+            "Passes": [
+                {
+                    "Entry": {
+                        "Fragment": "PSMain",
+                        "Vertex": "VSMain"
+                    },
+                    "Features": [],
+                    "GraphicsPipeline": {
+                        "Blend_Dst": "OneMinusSrcAlpha",
+                        "Blend_Enabled": true,
+                        "Blend_Src": "SrcAlpha",
+                        "CullMode": "None",
+                        "ZTestOp": "Always",
+                        "ZWriteEnabled": false
+                    },
+                    "Name": "Forward"
+                }
+            ],
+            "Properties": [
+                {
+                    "DefaultValue": "1,1,1,1",
+                    "Label": "Tint",
+                    "Name": "_TintColor",
+                    "Style": "Color",
+                    "Type": "Float4"
+                },
+                {
+                    "DefaultValue": "T2D_WHITE",
+                    "Label": "Base Color Map",
+                    "Name": "_BaseColorMap",
+                    "Type": "Texture2D"
+                }
+            ]
         }
-    ],
-    "Properties": [
-        {
-            "Label": "Tint",
-            "Name": "_TintColor",
-            "Type": "Float4",
-            "DefaultValue": "1,1,1,1",
-            "Style": "Color"
-        },
-        {
-            "Label": "Base Color Map",
-            "Name": "_BaseColorMap",
-            "Type": "Texture2D",
-            "DefaultValue": "T2D_WHITE"
-        }
-    ]
+    },
+    "RootObject": 1
 }

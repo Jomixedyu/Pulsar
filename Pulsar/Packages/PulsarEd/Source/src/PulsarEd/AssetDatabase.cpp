@@ -1,13 +1,10 @@
 #include "AssetDatabase.h"
 
-#include <cassert>
 #include "AssetProviders/AssetProvider.h"
-#include "EditorBlobManager.h"
 #include "AssetFileTransaction.h"
 #include "Workspace.h"
-#include <CoreLib.Serialization/JsonSerializer.h>
+#include <Pulsar/Assets/NodeCollection.h>
 #include <CoreLib.Serialization/JsonFormat.h>
-#include <CoreLib.Serialization/BlobManager.h>
 #include <CoreLib/File.h>
 #include <PulsarEd/AssetProviders/AssetProvider.h>
 #include <filesystem>
@@ -29,7 +26,7 @@ namespace pulsared
 
     static auto& _DirtyObjects()
     {
-        static std::unordered_set<ObjectPtr<ObjectBase>> set;
+        static std::unordered_set<RCPtr<ObjectBase>> set;
         return set;
     }
 
@@ -42,6 +39,12 @@ namespace pulsared
 
     static hash_map<string, PackageAssetRegistry> _AssetRegistry;
 
+    SPtr<AssetMetaData> ReadAssetMeta(const std::filesystem::path& path)
+    {
+        auto data = ser::json::Parse(FileUtil::ReadAllText(path));
+        return data ? AssetMetaData::Read(ser::NodeAccessor::CreateReader(*data)) : nullptr;
+    }
+
     static void _Scan(std::shared_ptr<AssetFileNode> node, const std::function<void(std::shared_ptr<AssetFileNode>)>& proc)
     {
         for (auto& i : std::filesystem::directory_iterator(node->PhysicsPath))
@@ -50,19 +53,23 @@ namespace pulsared
 
             newNode->IsFolder = i.is_directory();
             newNode->PhysicsPath = i.path();
-            newNode->AssetName = StringUtil::StringCast(i.path().stem().u8string());
+            auto name = newNode->IsFolder ? i.path().filename() : i.path().stem();
+            newNode->AssetName = StringUtil::StringCast(name.u8string());
             newNode->AssetPath = node->AssetPath + '/' + newNode->AssetName;
-            newNode->IsCreated = true;
 
             if (newNode->GetPhysicsNameExt() == ".pmeta")
             {
-                newNode->AssetMeta = ser::JsonSerializer::Deserialize<AssetMetaData>(FileUtil::ReadAllText(newNode->PhysicsPath.string()));
-                assert(newNode->AssetMeta->Guid);
+                newNode->AssetMeta = ReadAssetMeta(newNode->PhysicsPath);
+                if (!newNode->AssetMeta || !newNode->AssetMeta->Guid)
+                {
+                    Logger::Log("Invalid asset metadata: " + newNode->PhysicsPath.string(), LogLevel::Error);
+                    continue;
+                }
 
-                if (!AssemblyManager::GlobalFindType(newNode->AssetMeta->Type))
+                if (!AssemblyManager::GlobalFindType(newNode->AssetMeta->GetRootType()))
                 {
                     // orphan asset: its type no longer exists in the engine; keep it out of the tree
-                    Logger::Log("asset skipped, unknown type [" + newNode->AssetMeta->Type + "]: " + newNode->PhysicsPath.string(), LogLevel::Warning);
+                    Logger::Log("asset skipped, unknown type [" + newNode->AssetMeta->GetRootType() + "]: " + newNode->PhysicsPath.string(), LogLevel::Warning);
                     continue;
                 }
             }
@@ -90,86 +97,106 @@ namespace pulsared
         }
     }
 
-    static std::array<std::filesystem::path, 3> _GetClusterPhysicPath(const std::filesystem::path path)
+    static std::array<std::filesystem::path, 3> AssetFiles(const std::filesystem::path& meta_path)
     {
-        auto physic = path;
-        physic.replace_extension();
-
-        auto physicMeta = physic;
-        physicMeta.replace_extension(".pmeta");
-
-        auto physicAsset = physic;
-        physicAsset.replace_extension(".passet");
-
-        auto physicBinary = physic;
-        physicBinary.replace_extension(".pblob");
-
-        return { physicMeta, physicAsset, physicBinary };
+        auto data_path = meta_path;
+        auto bulk_path = meta_path;
+        data_path.replace_extension(".passet");
+        bulk_path.replace_extension(".pbulk");
+        return {meta_path, data_path, bulk_path};
     }
 
-    ObjectPtr<ObjectBase> AssetDatabase::LoadAssetAtPath(string_view path)
+    static void TrackBulkChanges(Asset& asset)
+    {
+        asset.GetBulkDataManager().OnModified = [root = asset.GetRootObject()]()
+        {
+            if (root) AssetDatabase::MarkDirty(root);
+        };
+    }
+
+    RCPtr<ObjectBase> AssetDatabase::LoadAssetAtPath(string_view path)
     {
         std::lock_guard lock(_AssetFileMutex());
-        // string pathStr{path};
-
-        if(auto id = GetGuidByPath(path))
+        auto root = FileTree->Find(path);
+        if (!root || !root->AssetMeta)
         {
-            if(auto obj = RuntimeAssetManager::GetLoadedAssetByGuid<ObjectBase>(id))
-            {
-                return obj;
-            }
-        }
-
-        auto node = FileTree->Find(path).get();
-        if (!node)
-        {
-            Logger::Log("not found asset.", LogLevel::Error);
+            Logger::Log("Asset not found: " + string(path), LogLevel::Error);
             return {};
         }
+        if (auto* loaded = PersistentManager::Find(root->AssetMeta->Guid))
+            return loaded->GetRootObject().Lock();
 
-        auto json = FileUtil::ReadAllText(node->GetPhysicsPath());
-        auto meta = ser::JsonSerializer::Deserialize<AssetMetaData>(json);
-
-        // load asset on editor
-        auto type = AssemblyManager::GlobalFindType(meta->Type);
-        if(!type)
+        struct PendingAsset
         {
-            Logger::Log("not found type.", LogLevel::Error);
+            AssetFileNodePtr File;
+            SPtr<AssetMetaData> Meta;
+            Asset* Instance = nullptr;
+        };
+        std::vector<PendingAsset> pending;
+        array_list<RCPtr<ObjectBase>> created;
+        pending.push_back({root});
+        std::unordered_set<guid_t> visited{root->AssetMeta->Guid};
+        auto fail = [&](const string& reason) -> RCPtr<ObjectBase>
+        {
+            for (const auto& object : created)
+                if (object) DestroyObject(object);
+            Logger::Log("Failed to load asset " + string(path) + ": " + reason, LogLevel::Error);
             return {};
-        }
+        };
 
-        // load dependencies
-        array_list<ObjectPtr<ObjectBase>> dependencies;
-        if (meta->Dependencies)
+        try
         {
-            for(auto& depend : *meta->Dependencies)
+            for (size_t index = 0; index < pending.size(); ++index)
             {
-            {
-                auto dep = AssetDatabase::LoadAssetById(depend);
-                dependencies.push_back(dep);
+                auto file = pending[index].File;
+                auto meta = ReadAssetMeta(file->PhysicsPath);
+                if (!meta || meta->Guid != file->AssetMeta->Guid || !AssemblyManager::GlobalFindType(meta->GetRootType()))
+                    return fail("Invalid metadata: " + file->AssetPath);
+                pending[index].Meta = meta;
+                for (const auto& dependency : meta->Dependencies)
+                {
+                    if (!visited.insert(dependency).second || PersistentManager::IsLoaded(dependency)) continue;
+                    auto dependencyPath = GetPathByGuid(dependency);
+                    if (dependencyPath.empty()) continue;
+                    auto node = FileTree->Find(dependencyPath);
+                    if (!node || !node->AssetMeta || node->AssetMeta->Guid != dependency)
+                        return fail("Invalid dependency: " + dependencyPath);
+                    pending.push_back({node});
+                }
             }
-            }
-        }
 
-        // load asset
-        auto assetObj = cast<ObjectBase>(InternalNewAssetObject(type, meta->Guid));
-        assetObj->SetName(node->AssetName);
+            for (auto& entry : pending)
+            {
+                auto asset = std::make_unique<Asset>(entry.Meta->Guid);
+                if (!asset->CreateObjects(*entry.Meta, created))
+                    return fail("Invalid object table: " + entry.File->AssetPath);
+                entry.Instance = PersistentManager::Register(std::move(asset));
+                if (!entry.Instance) return fail("Failed to register asset: " + entry.File->AssetPath);
+                TrackBulkChanges(*entry.Instance);
+            }
+
+            for (auto& entry : pending)
+            {
+                auto [meta_path, assetPath, bulkPath] = AssetFiles(entry.File->PhysicsPath);
+                if (!entry.Instance->GetBulkDataManager().Open(bulkPath))
+                    return fail("Invalid bulk index: " + bulkPath.string());
+                auto data = ser::json::Parse(FileUtil::ReadAllText(assetPath));
+                if (!data || !entry.Instance->DeserializeObjects(*data))
+                    return fail("Invalid object data: " + entry.File->AssetPath);
+            }
+
+            for (const auto& object : created)
+                if (object) object->PostLoad();
+            for (auto& entry : pending) entry.File->AssetMeta = std::move(entry.Meta);
+            return pending.front().Instance->GetRootObject().Lock();
+        }
+        catch (const std::exception& error)
         {
-            auto assetPath = node->PhysicsPath;
-            assetPath.replace_extension({".passet"});
-
-            auto fileJson = FileUtil::ReadAllText(assetPath.string());
-            auto root = ser::json::Parse(fileJson);
-            EditorBlobManager::AssetScope blobScope(meta->Guid);
-            const auto& readRoot = *root;
-            auto serializer = CreateObjectArchive(readRoot);
-            assetObj->Serialize(serializer);
+            return fail(error.what());
         }
-
-        return assetObj;
     }
 
-    ObjectPtr<ObjectBase> AssetDatabase::LoadAssetById(guid_t id)
+    RCPtr<ObjectBase> AssetDatabase::LoadAssetById(guid_t id)
     {
         for (auto& [packageName, registry] : _AssetRegistry)
         {
@@ -204,11 +231,7 @@ namespace pulsared
     }
     string AssetDatabase::GetPathByAsset(const ObjectPtrBase& asset)
     {
-        if (asset)
-        {
-            return GetPathByGuid(asset->GetAssetGuid());
-        }
-        return {};
+        return asset ? GetPathByGuid(asset->GetAssetGuid()) : string{};
     }
 
     guid_t AssetDatabase::GetGuidByPath(string_view path)
@@ -234,14 +257,21 @@ namespace pulsared
     }
 
 
-    void AssetDatabase::ResolveDirty(const ObjectPtr<ObjectBase>& asset) noexcept
+    static array_list<ObjectPtr<ObjectBase>> FindAssetRoots(const ObjectPtr<ObjectBase>& object)
     {
-        auto& set = _DirtyObjects();
-        auto it = set.find(asset);
-        if (it != set.end())
+        if (!object || object->HasObjectFlags(OF_Transient)) return {};
+        if (object->IsPersistent()) return {object};
+        if (auto member = cast<SceneObject>(object))
         {
-            set.erase(it);
+            auto* scene = member->GetOwnerNodeCollection();
+            if (scene && scene->IsPersistent()) return {ObjectPtr<ObjectBase>::FromHandle(scene->GetObjectHandle())};
         }
+        return PersistentManager::GetContainingAssets(object.GetHandle());
+    }
+
+    void AssetDatabase::ResolveDirty(const ObjectPtr<ObjectBase>& object) noexcept
+    {
+        for (const auto& root : FindAssetRoots(object)) _DirtyObjects().erase(root.Lock());
     }
 
     bool AssetDatabase::ExistsAsset(const ObjectPtr<ObjectBase>& asset)
@@ -249,117 +279,128 @@ namespace pulsared
         return !GetPathByAsset(asset).empty();
     }
 
-    void AssetDatabase::ReloadAsset(guid_t id)
+    static bool WriteAssetFiles(Asset& record, const string& assetPath, const std::filesystem::path& metaPath, AssetMetaData& metadata)
     {
-        if (auto ptr = RuntimeAssetManager::GetLoadedAssetByGuid(id))
+        auto [meta_path, assetPhysicalPath, bulkPhysicalPath] = AssetFiles(metaPath);
+        auto tempBulkPath = bulkPhysicalPath;
+        tempBulkPath += ".tmp";
+        auto& bulkManager = record.GetBulkDataManager();
+        auto tempJsonPath = assetPhysicalPath;
+        tempJsonPath += ".tmp";
+        auto tempMetaPath = meta_path;
+        tempMetaPath += ".tmp";
+        std::error_code ec;
+        for (const auto& temporary : { tempJsonPath, tempMetaPath, tempBulkPath })
         {
-            DestroyObject(ptr);
+            std::filesystem::remove(temporary, ec);
+            if (ec)
+            {
+                Logger::Log("Failed to remove stale temporary file " + temporary.string() + ": " + ec.message(), LogLevel::Error);
+                return false;
+            }
         }
-        auto asset = LoadAssetById(id);
-        ResolveDirty(asset);
+        auto cleanup = [&]()
+        {
+            for (const auto& temporary : { tempJsonPath, tempMetaPath, tempBulkPath })
+            {
+                std::error_code cleanupError;
+                std::filesystem::remove(temporary, cleanupError);
+                if (cleanupError)
+                    Logger::Log("Failed to clean temporary file " + temporary.string() + ": " + cleanupError.message(), LogLevel::Warning);
+            }
+        };
+
+        AssetSaveData output;
+        try
+        {
+            if (!record.Serialize(output))
+            {
+                bulkManager.ClearPendingSave();
+                Logger::Log("Failed to serialize asset: " + assetPath, LogLevel::Error);
+                return false;
+            }
+            output.Meta.Tags = metadata.Tags;
+            ser::Value meta;
+            output.Meta.Write(ser::NodeAccessor::CreateWriter(meta));
+            if (!FileUtil::WriteAllText(tempJsonPath, ser::json::Stringify(output.Data, true)) ||
+                !FileUtil::WriteAllText(tempMetaPath, ser::json::Stringify(meta, true)) ||
+                !bulkManager.Stage(tempBulkPath))
+            {
+                cleanup();
+                bulkManager.ClearPendingSave();
+                Logger::Log("Failed to stage asset files: " + assetPath, LogLevel::Error);
+                return false;
+            }
+        }
+        catch (const std::exception& error)
+        {
+            cleanup();
+            bulkManager.ClearPendingSave();
+            Logger::Log("Failed to serialize asset " + assetPath + ": " + error.what(), LogLevel::Error);
+            return false;
+        }
+
+        const bool creating = !metadata.Guid;
+        if (creating && !PersistentManager::CanRegister(record))
+        {
+            cleanup();
+            bulkManager.ClearPendingSave();
+            return false;
+        }
+        std::vector<AssetFileUpdate> updates;
+        updates.push_back({ assetPhysicalPath, tempJsonPath, creating });
+        updates.push_back({ meta_path, tempMetaPath, creating });
+        updates.push_back({ bulkPhysicalPath, tempBulkPath, creating });
+        auto transaction = CommitAssetFiles(updates, guid_t::create_new().to_string());
+        cleanup();
+        if (!transaction.Succeeded)
+        {
+            bulkManager.ClearPendingSave();
+            Logger::Log("Failed to save asset " + assetPath + ": " + transaction.Message, LogLevel::Error);
+            return false;
+        }
+        if (!transaction.Message.empty()) Logger::Log(transaction.Message, LogLevel::Warning);
+
+        bulkManager.Commit(bulkPhysicalPath);
+        record.CommitSave(std::move(output.Objects));
+        metadata = std::move(output.Meta);
+        return true;
     }
 
-    void AssetDatabase::Save(const ObjectPtr<ObjectBase>& asset)
+    bool AssetDatabase::Save(const ObjectPtr<ObjectBase>& object)
     {
-        if (!asset || !IsDirty(asset)) return;
-        if (!OnRequestSaveAsset.IsValidReturnInvoke(asset)) return;
+        if (!object) return false;
+        if (!object->IsPersistent())
+        {
+            auto roots = FindAssetRoots(object);
+            bool success = !roots.empty();
+            for (const auto& root : roots)
+                if (!Save(root)) success = false;
+            return success;
+        }
+        const auto asset = object.Lock();
+        if (!asset) return false;
+        if (!IsDirty(object)) return true;
+        if (!OnRequestSaveAsset.IsValidReturnInvoke(object)) return false;
 
         {
             std::lock_guard lock(_AssetFileMutex());
+            if (!asset) return false;
+            auto* record = PersistentManager::Find(asset->GetAssetGuid());
+            if (!record) return false;
             auto assetPath = GetPathByAsset(asset);
             auto node = FileTree->Find(assetPath);
             if (!node || !node->AssetMeta)
             {
                 Logger::Log("Failed to find asset metadata for save: " + assetPath, LogLevel::Error);
-                return;
+                return false;
             }
-            auto meta = node->AssetMeta;
-            ser::JsonSerializerSettings metaJsonSettings{};
-            metaJsonSettings.IndentSpace = 4;
-            if (!meta->Dependencies)
-            {
-                init_sptr_member(meta->Dependencies);
-            }
-            meta->Dependencies->clear();
-            asset->OnCollectAssetDependencies(*meta->Dependencies);
-            auto metaJson = ser::JsonSerializer::Serialize(node->AssetMeta.get(), metaJsonSettings);
-
-            auto assetPhysicalPath = node->PhysicsPath;
-            assetPhysicalPath.replace_extension({".passet"});
-
-            auto assetBinPath = node->PhysicsPath;
-            assetBinPath.replace_extension({".pblob"});
-
-            auto tempJsonPath = assetPhysicalPath;
-            tempJsonPath += ".tmp";
-            auto tempBlobPath = assetBinPath;
-            tempBlobPath += ".tmp";
-            auto tempMetaPath = node->PhysicsPath;
-            tempMetaPath += ".tmp";
-            std::error_code ec;
-            for (const auto& temporary : { tempJsonPath, tempBlobPath, tempMetaPath })
-            {
-                std::filesystem::remove(temporary, ec);
-                if (ec)
-                {
-                    Logger::Log("Failed to remove stale temporary file " + temporary.string() + ": " + ec.message(), LogLevel::Error);
-                    return;
-                }
-            }
-            auto cleanup = [&]()
-            {
-                for (const auto& temporary : { tempJsonPath, tempBlobPath, tempMetaPath })
-                {
-                    std::error_code cleanupError;
-                    std::filesystem::remove(temporary, cleanupError);
-                    if (cleanupError)
-                        Logger::Log("Failed to clean temporary file " + temporary.string() + ": " + cleanupError.message(), LogLevel::Warning);
-                }
-            };
-
-            auto serializer = ser::Archive::CreateWriter();
-            serializer.Object();
-            asset->Serialize(serializer);
-            if (serializer.HasError())
-            {
-                cleanup();
-                Logger::Log("Failed to serialize asset: " + assetPath, LogLevel::Error);
-                return;
-            }
-            if (!FileUtil::WriteAllText(tempJsonPath, ser::json::Stringify(*serializer.GetValue(), true)) ||
-                !FileUtil::WriteAllText(tempMetaPath, metaJson))
-            {
-                cleanup();
-                Logger::Log("Failed to stage asset files: " + assetPath, LogLevel::Error);
-                return;
-            }
-
-            const bool hasTempBlob = std::filesystem::exists(tempBlobPath, ec);
-            if (ec)
-            {
-                cleanup();
-                Logger::Log("Failed to inspect staged blob: " + ec.message(), LogLevel::Error);
-                return;
-            }
-            std::vector<AssetFileUpdate> updates;
-            updates.push_back({ assetPhysicalPath, tempJsonPath });
-            updates.push_back({ assetBinPath, hasTempBlob ? std::optional<std::filesystem::path>(tempBlobPath) : std::nullopt });
-            updates.push_back({ node->PhysicsPath, tempMetaPath });
-            auto transaction = CommitAssetFiles(updates, guid_t::create_new().to_string());
-            cleanup();
-            if (!transaction.Succeeded)
-            {
-                Logger::Log("Failed to save asset " + assetPath + ": " + transaction.Message, LogLevel::Error);
-                return;
-            }
-            if (!transaction.Message.empty()) Logger::Log(transaction.Message, LogLevel::Warning);
-
-            node->IsPhysicsFile = true;
-            node->IsCreated = true;
+            if (!WriteAssetFiles(*record, assetPath, node->PhysicsPath, *node->AssetMeta)) return false;
             ResolveDirty(asset);
         }
 
-        OnSavedAsset.Invoke(asset);
+        OnSavedAsset.Invoke(asset.Weak());
+        return true;
     }
 
     void AssetDatabase::SaveAll()
@@ -373,137 +414,115 @@ namespace pulsared
 
     }
 
-    void AssetDatabase::NewAsset(string_view folderPath, string_view assetName, Type* assetType)
+    void AssetDatabase::CreateAsset(string_view folderPath, string_view assetName, Type* assetType)
     {
-        Logger::Log("new asset : " + string{folderPath} + " ; " + string{assetName});
-
         auto attr = assetType->GetAttribute<CreateAssetAttribute>(false);
-
-        ObjectPtr<ObjectBase> asset;
+        RCPtr<ObjectBase> asset;
         if (attr && attr->GetInstantiatePath())
-        {
-            auto _asset = LoadAssetAtPath(attr->GetInstantiatePath());
-            asset = InstantiateAsset(_asset);
-            asset->SetName(assetName);
-        }
+            asset = InstantiateAsset(LoadAssetAtPath(attr->GetInstantiatePath()));
         else
-        {
-            auto newAsset = NewAsset<ObjectBase>(assetType);
-            newAsset->SetName(assetName);
-
-            asset = newAsset;
-        }
-
-        CreateAsset(asset, GetUniquePath(string{folderPath} + "/" + string{assetName}));
-    }
-
-    static void _WriteAssetToDisk(
-        const std::shared_ptr<AssetFileNode>& root,
-        string_view path,
-        ObjectPtr<ObjectBase> asset)
-    {
-        const auto newAsset = root->PrepareChildFile(path, ".pmeta");
-        newAsset->AssetMeta = mksptr(new AssetMetaData);
-        newAsset->AssetMeta->Type = asset->GetType()->GetName();
-        newAsset->AssetMeta->Guid = asset.GetGuid();
-        init_sptr_member(newAsset->AssetMeta->Dependencies);
-
-        newAsset->IsPhysicsFile = false;
-        //newAsset->PhysicsPath = phypath;
-        // ser::JsonSerializerSettings settings;
-        // settings.IndentSpace = 2;
-        // const auto json = ser::JsonSerializer::Serialize(newAsset->AssetMeta.get(), settings);
-        // FileUtil::WriteAllText(newAsset->PhysicsPath, json);
+            asset = NewObject(assetType);
+        if (!asset) return;
+        asset->SetName(assetName);
+        if (!CreateAsset(asset, GetUniquePath(string{folderPath} + "/" + string{assetName}))) DestroyObject(asset);
     }
 
     bool AssetDatabase::CreateAsset(const ObjectPtr<ObjectBase>& asset, string_view path)
     {
-        if (ExistsAsset(asset))
+        std::lock_guard lock(_AssetFileMutex());
+        if (path.empty() || path.ends_with('/') || ExistsAssetPath(path)) return false;
+        const auto guid = guid_t::create_new();
+        auto record = std::make_unique<Asset>(guid, asset);
+        if (!PersistentManager::CanRegister(*record)) return false;
+        const string assetPath{path};
+        const auto package = GetPackageName(assetPath);
+        auto folder = FileTree->GetChild(package);
+        if (!folder || !folder->IsFolder || package.size() == assetPath.size()) return false;
+        auto metaPath = folder->PhysicsPath;
+        for (auto segment : string_view(assetPath).substr(package.size() + 1) | std::views::split('/'))
         {
-            return false;
+            const string_view name{segment};
+            if (name.empty() || name == "." || name == ".." || name.find_first_of("\\:") != string_view::npos) return false;
+            if (folder) folder = folder->GetChild(name);
+            if (folder && !folder->IsFolder) return false;
+            metaPath /= jxcorlib::StrToU8Path(name);
         }
-        if (ExistsAssetPath(path))
-        {
-            return false;
-        }
-        if (!OnRequestCreateAsset.IsValidReturnInvoke(asset, path))
-        {
-            return false;
-        }
+        metaPath += ".pmeta";
+        std::error_code error;
+        for (const auto& file : AssetFiles(metaPath))
+            if (std::filesystem::exists(file, error) || error) return false;
+        if (!OnRequestCreateAsset.IsValidReturnInvoke(asset, assetPath) || !OnRequestSaveAsset.IsValidReturnInvoke(asset)) return false;
+        if (!PersistentManager::CanRegister(*record)) return false;
 
-        _WriteAssetToDisk(FileTree, path, asset);
-        _AssetRegistry[GetPackageName(path)].AssetPathMapping[asset->GetAssetGuid()] = path;
-
-        MarkDirty(asset);
-
+        auto containers = PersistentManager::GetContainingAssets(asset.GetHandle());
+        auto metadata = std::make_shared<AssetMetaData>();
+        TrackBulkChanges(*record);
+        if (!WriteAssetFiles(*record, assetPath, metaPath, *metadata)) return false;
+        if (!PersistentManager::Register(std::move(record))) return false;
+        auto node = FileTree->PrepareChildFile(assetPath, ".pmeta");
+        node->AssetMeta = std::move(metadata);
+        _AssetRegistry[package].AssetPathMapping[guid] = assetPath;
+        for (const auto& container : containers) MarkDirty(container);
         OnCreatedAsset.Invoke(asset);
+        OnSavedAsset.Invoke(asset);
         return true;
     }
 
     bool AssetDatabase::DeleteAssets(const array_list<string>& assetPaths, array_list<string>* errinfo)
     {
-        namespace fs = std::filesystem;
-
+        std::lock_guard lock(_AssetFileMutex());
         array_list<AssetFileNodePtr> nodes;
-        nodes.reserve(assetPaths.size());
-
-        // check
-        for (auto path : assetPaths)
+        std::vector<AssetFileUpdate> updates;
+        std::unordered_set<guid_t> seen;
+        for (const auto& path : assetPaths)
         {
             auto node = FileTree->Find(path);
-            if (node == nullptr)
+            if (!node || node->IsFolder || !node->AssetMeta)
             {
-                nulable$(errinfo)->push_back("not found:" + string{path});
+                if (errinfo) errinfo->push_back("Invalid asset: " + path);
                 return false;
             }
-            if (node->IsFolder)
-            {
-                nulable$(errinfo)->push_back("existing folder:" + string{path});
-                return false;
-            }
-            if (!OnRequestDeleteAsset.IsValidReturnInvoke(path, errinfo))
-            {
-                return false;
-            }
+            if (!seen.insert(node->AssetMeta->Guid).second) continue;
+            if (!OnRequestDeleteAsset.IsValidReturnInvoke(path, errinfo)) return false;
             nodes.push_back(node);
+            for (const auto& file : AssetFiles(node->PhysicsPath)) updates.push_back({file, std::nullopt});
         }
+
+        try
+        {
+            for (const auto& node : nodes)
+                if (auto* asset = PersistentManager::Find(node->AssetMeta->Guid))
+                    asset->GetBulkDataManager().LoadBeforeDetach();
+        }
+        catch (const std::exception& error)
+        {
+            if (errinfo) errinfo->push_back(error.what());
+            Logger::Log(error.what(), LogLevel::Error);
+            return false;
+        }
+
+        auto transaction = CommitAssetFiles(updates, guid_t::create_new().to_string());
+        if (!transaction.Succeeded)
+        {
+            if (errinfo) errinfo->push_back(transaction.Message);
+            Logger::Log(transaction.Message, LogLevel::Error);
+            return false;
+        }
+        if (!transaction.Message.empty()) Logger::Log(transaction.Message, LogLevel::Warning);
 
         for (const auto& node : nodes)
         {
-            string packageName = node->GetPackageName();
-            string assetPath = node->AssetPath;
-
-            OnDeletedAsset.Invoke(assetPath);
-            auto physicPath = AssetPathToPhysicsPath(assetPath);
-
-            // remove virtual file tree
-            auto parentNode = node->Parent.lock();
-            parentNode->RemoveChild(node);
-
-            // destroy memory object
-            auto guid = GetGuidByPath(assetPath);
-            if (auto asset = RuntimeAssetManager::GetLoadedAssetByGuid(guid))
+            const auto guid = node->AssetMeta->Guid;
+            if (auto* asset = PersistentManager::Find(guid)) asset->GetBulkDataManager().DetachStorage();
+            OnDeletedAsset.Invoke(node->AssetPath);
+            node->Parent.lock()->RemoveChild(node);
+            if (auto root = PersistentManager::GetLoadedAssetByGuid(guid))
             {
-                DestroyObject(asset, true);
+                ResolveDirty(root);
+                DestroyObject(root);
             }
-
-
-            // unregister registry
-            auto assetId = GetGuidByPath(assetPath);
-            _AssetRegistry.at(packageName).AssetPathMapping.erase(assetId);
-
-            // delete physic file
-            for (auto& removePath : _GetClusterPhysicPath(physicPath))
-            {
-                if (std::filesystem::exists(removePath))
-                {
-                    std::filesystem::remove(removePath);
-                }
-            }
-
+            _AssetRegistry.at(node->GetPackageName()).AssetPathMapping.erase(guid);
         }
-
-
         return true;
     }
 
@@ -605,82 +624,72 @@ namespace pulsared
         return false;
     }
 
-    static bool _RenameAsset(string_view srcAsset, string_view dstAsset)
+    bool AssetDatabase::Rename(string_view srcAsset, string_view dstAsset)
     {
-        auto destNode = AssetDatabase::FileTree->Find(dstAsset);
-        auto node = AssetDatabase::FileTree->Find(srcAsset);
+        namespace fs = std::filesystem;
+        std::lock_guard lock(_AssetFileMutex());
+        auto node = FileTree->Find(srcAsset);
+        if (!node || node->IsFolder || !node->AssetMeta || FileTree->Find(dstAsset)) return false;
+        auto folder = FileTree->Find(AssetPathToParentPath(dstAsset));
+        if (!folder || !folder->IsFolder) return false;
+        auto name = fs::path(jxcorlib::StrToU8Path(AssetPathToAssetName(dstAsset)));
+        if (name.empty() || name.has_parent_path() || name == "." || name == "..") return false;
 
-        if (destNode || !node)
+        auto meta_path = folder->PhysicsPath / name;
+        meta_path += ".pmeta";
+        auto source = AssetFiles(node->PhysicsPath);
+        auto target = AssetFiles(meta_path);
+        std::error_code error;
+        for (const auto& file : target)
+            if (fs::exists(file, error) || error) return false;
+
+        size_t count = source.size();
+        if (!fs::exists(source.back(), error))
         {
+            if (error) return false;
+            --count;
+        }
+        for (size_t index = 0; index < count; ++index)
+        {
+            fs::rename(source[index], target[index], error);
+            if (!error) continue;
+            Logger::Log("Failed to rename " + source[index].string() + ": " + error.message(), LogLevel::Error);
+            while (index > 0)
+            {
+                --index;
+                fs::rename(target[index], source[index], error);
+                if (error) Logger::Log("Failed to restore " + source[index].string() + ": " + error.message(), LogLevel::Error);
+            }
             return false;
         }
 
-
-        auto srcFiles = _GetClusterPhysicPath(node->PhysicsPath);
-
-        auto dstFile = AssetDatabase::AssetPathToPhysicsPath(dstAsset);
-
-        if (node->IsPhysicsFile)
-        {
-            for (int i = 0; i < srcFiles.size(); ++i)
-            {
-                auto target = dstFile;
-                target.replace_extension(srcFiles[i].extension());
-                std::filesystem::rename(srcFiles[i], target);
-            }
-        }
-
-        auto dstFolder = AssetDatabase::AssetPathToParentPath(dstAsset);
-        auto dstFolderNode = AssetDatabase::FileTree->Find(dstFolder);
-
+        const auto guid = node->AssetMeta->Guid;
+        if (auto* loaded = PersistentManager::Find(guid)) loaded->GetBulkDataManager().Relocate(target.back());
+        _AssetRegistry.at(node->GetPackageName()).AssetPathMapping.erase(guid);
         node->Parent.lock()->RemoveChild(node);
-        node->PhysicsPath = AssetDatabase::AssetPathToPhysicsPath(dstAsset).replace_extension(".pmeta");
-        node-> SetAssetPath(dstAsset);
-        dstFolderNode->AddChild(node);
-
-        auto packageName = AssetDatabase::GetPackageName(srcAsset);
-        _AssetRegistry.at(packageName).AssetPathMapping.at(node->AssetMeta->Guid) = dstAsset;
-
-
+        node->PhysicsPath = meta_path;
+        node->SetAssetPath(dstAsset);
+        folder->AddChild(node);
+        folder->Sort();
+        _AssetRegistry[node->GetPackageName()].AssetPathMapping[guid] = node->AssetPath;
         return true;
     }
 
-    bool AssetDatabase::Rename(string_view srcAsset, string_view dstAsset)
+    void AssetDatabase::MarkDirty(const ObjectPtr<ObjectBase>& object) noexcept
     {
-        auto destNode = FileTree->Find(dstAsset);
-        auto node = FileTree->Find(srcAsset);
-
-        if (destNode || !node)
-        {
-            return false;
-        }
-
-        // todo : if srcAsset is folder
-        if (IsFolderPath(srcAsset))
-        {
-
-            return false;
-        }
-
-        return _RenameAsset(srcAsset, dstAsset);
+        for (const auto& root : FindAssetRoots(object)) _DirtyObjects().insert(root.Lock());
     }
 
-    void AssetDatabase::MarkDirty(const ObjectPtr<ObjectBase>& asset) noexcept
+    bool AssetDatabase::IsDirty(const ObjectPtr<ObjectBase>& object) noexcept
     {
-        auto& set = _DirtyObjects();
-        set.insert(asset);
-    }
-
-    bool AssetDatabase::IsDirty(const ObjectPtr<ObjectBase>& asset) noexcept
-    {
-        auto& set = _DirtyObjects();
-        auto isDirty = set.contains(asset);
-        return isDirty;
+        for (const auto& root : FindAssetRoots(object))
+            if (_DirtyObjects().contains(root.Lock())) return true;
+        return false;
     }
     bool AssetDatabase::IsDirtyHandle(const guid_t& asset) noexcept
     {
         auto& set = _DirtyObjects();
-        auto isDirty = std::ranges::any_of(set, [asset](auto& obj) { return obj.GetGuid() == asset; });
+        auto isDirty = std::ranges::any_of(set, [asset](auto& obj) { return obj && obj->GetAssetGuid() == asset; });
         return isDirty;
     }
 
@@ -692,7 +701,7 @@ namespace pulsared
         }
         if (AssetMeta)
         {
-            return AssemblyManager::GlobalFindType(AssetMeta->Type);
+            return AssemblyManager::GlobalFindType(AssetMeta->GetRootType());
         }
         return nullptr;
     }
@@ -710,7 +719,6 @@ namespace pulsared
 
         FileTree = mksptr(new AssetFileNode);
         FileTree->IsFolder = true;
-        FileTree->IsPhysicsFile = false;
         FileTree->AssetName = AssetDatabase::FileTreeRootPath;
         FileTree->AssetPath = "";
         FileTree->IsCollapsed = true;
@@ -847,7 +855,6 @@ namespace pulsared
     {
         std::shared_ptr<AssetFileNode> packageNode = FileTree->NewChild();
         packageNode->IsFolder = true;
-        packageNode->IsPhysicsFile = true;
         packageNode->PhysicsPath = info->Path / "Assets";
         packageNode->AssetName = info->Name;
         packageNode->AssetPath = info->Name;
@@ -866,8 +873,5 @@ namespace pulsared
             }
         });
 
-        // TODO: register meta file
-        //auto json = FileUtil::ReadAllText(node->GetPhysicsPath());
-        //auto meta = ser::JsonSerializer::Deserialize<AssetMetaData>(json);
     }
 }

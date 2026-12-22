@@ -2,6 +2,7 @@
 
 #include <Pulsar/Rendering/TextureProxy.h>
 #include <gfx/GFXTexture.h>
+#include <algorithm>
 
 namespace pulsared
 {
@@ -10,15 +11,13 @@ namespace pulsared
         ClearCache();
     }
 
-    void PersistentTexturePool::Register(const index_string& name, const pulsar::ObjectPtr<pulsar::Texture2D>& texture)
+    void PersistentTexturePool::Register(const index_string& name, const pulsar::RCPtr<pulsar::Texture2D>& texture)
     {
         if (!texture)
             return;
 
         if (auto it = m_textures.find(name); it != m_textures.end() && it->second != texture)
             Unregister(name);
-
-        texture->EnsureGPUResource();
 
         m_textures.insert_or_assign(name, texture);
     }
@@ -28,8 +27,11 @@ namespace pulsared
         auto it = m_textures.find(name);
         if (it == m_textures.end())
             return;
-        it->second->DestroyGPUResource();
+        auto texture = it->second;
         m_textures.erase(it);
+        if (texture && !texture->IsPersistent() &&
+            std::ranges::none_of(m_textures, [&](const auto& entry) { return entry.second == texture; }))
+            pulsar::DestroyObject(texture);
     }
 
     bool PersistentTexturePool::Contains(const index_string& name) const
@@ -50,7 +52,7 @@ namespace pulsared
     {
         for (auto& [name, texture] : m_textures)
         {
-            texture->DestroyGPUResource();
+            if (texture && !texture->IsPersistent()) pulsar::DestroyObject(texture);
         }
         m_textures.clear();
     }

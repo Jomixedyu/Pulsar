@@ -4,6 +4,8 @@
 
 #include <gfx/GFXDescriptorSet.h>
 #include <gfx/GFXResource.h>
+#include <gfx/GFXTexture.h>
+#include <utility>
 
 #include <cstdint>
 #include <map>
@@ -15,7 +17,7 @@ namespace pulsar
     // Global, content-addressed cache of descriptor sets — shared by every set (set0 material /
     // set1 perPass / set2 perDraw). A descriptor set is fully described by its content:
     //   { layout (globally de-duplicated), the ordered list of bound resource identities
-    //     (GFXBuffer* / GFXTexture2DView* per reflected binding) }.
+    //     (GFXBuffer* / GFXTexture2DView* per reflected binding), sampler configurations }.
     // Two Resolve() calls with identical content resolve to the SAME set. Only *bindings* participate
     // in the key — cbuffer bytes and dynamic offsets do NOT (descriptors store the buffer handle,
     // not its bytes; dynamic offsets are supplied at bind time).
@@ -38,11 +40,13 @@ namespace pulsar
         {
             const gfx::GFXDescriptorSetLayout*  m_layout = nullptr;
             std::vector<const gfx::GFXResource*> m_bindings; // by reflected binding order
+            std::vector<std::pair<gfx::GFXSamplerFilter, gfx::GFXSamplerAddressMode>> m_samplers;
 
             bool operator<(const Key& o) const
             {
                 if (m_layout != o.m_layout) return m_layout < o.m_layout;
-                return m_bindings < o.m_bindings;
+                if (m_bindings != o.m_bindings) return m_bindings < o.m_bindings;
+                return m_samplers < o.m_samplers;
             }
         };
 

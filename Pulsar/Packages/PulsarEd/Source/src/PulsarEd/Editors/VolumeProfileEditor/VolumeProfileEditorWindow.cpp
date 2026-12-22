@@ -30,7 +30,7 @@ namespace pulsared
         DrawEffectsList(profile);
     }
 
-    void VolumeProfileEditorWindow::DrawEffectsList(const pulsar::ObjectPtr<pulsar::VolumeProfile>& profile)
+    void VolumeProfileEditorWindow::DrawEffectsList(const pulsar::RCPtr<pulsar::VolumeProfile>& profile)
     {
         auto& effects = *profile->GetEffects();
 

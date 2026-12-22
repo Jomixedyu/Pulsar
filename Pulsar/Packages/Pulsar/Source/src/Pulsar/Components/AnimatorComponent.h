@@ -30,8 +30,8 @@ namespace pulsar
         void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
 
         // --- Controller ---
-        ObjectPtr<AnimatorController> GetController() const { return m_controller; }
-        void SetController(ObjectPtr<AnimatorController> ctrl);
+        RCPtr<AnimatorController> GetController() const { return m_controller; }
+        void SetController(RCPtr<AnimatorController> ctrl);
 
         // --- 参数设置（运行时调用，驱动状态切换）---
         void SetBool   (const string& name, bool  value);
@@ -72,7 +72,7 @@ namespace pulsar
 
     protected:
         CORELIB_REFL_DECL_FIELD(m_controller);
-        ObjectPtr<AnimatorController> m_controller;
+        RCPtr<AnimatorController> m_controller;
 
         CORELIB_REFL_DECL_FIELD(m_playOnStart);
         bool m_playOnStart = true;

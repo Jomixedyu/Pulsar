@@ -1,14 +1,15 @@
 {
-    "ChannelCount": 3,
-    "CompressedFormat": "MaskRGBA_Compressed",
-    "IsCompressedNativeData": true,
-    "Size": {
-        "x": 16,
-        "y": 16
+    "Objects": {
+        "1": {
+            "ChannelCount": 3,
+            "CompressedFormat": "MaskRGBA_Compressed",
+            "IsCompressedNativeData": true,
+            "Size": {
+                "x": 16,
+                "y": 16
+            },
+            "m_originMemory": "f8d9050f4b985df2b5de451d4065e43b"
+        }
     },
-    "m_originMemory": {
-        "Id": "73d55bf6814b8c43a06aeeab64f660f0",
-        "Offset": 0,
-        "Size": 94
-    }
+    "RootObject": 1
 }

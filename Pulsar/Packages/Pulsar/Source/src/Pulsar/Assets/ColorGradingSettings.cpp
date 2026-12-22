@@ -39,7 +39,6 @@ namespace pulsar
         snapshot->ColorSpace = m_colorSpace;
         if (m_lutTexture)
         {
-            m_lutTexture->EnsureGPUResource();
             snapshot->LutTexture = m_lutTexture->GetTextureProxy();
         }
         return snapshot;

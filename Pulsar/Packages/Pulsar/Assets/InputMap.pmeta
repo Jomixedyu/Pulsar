@@ -1,9 +1,12 @@
 {
-    "ExtraFiles": {},
-    "Guid": "5b127066a3efcf48bcb93d8a812a9983",
-    "Tags": {},
-    "Type": "pulsar::InputActionMap",
-	"Dependencies": [
-		
-	]
+    "AssetGuid": "5b127066a3efcf48bcb93d8a812a9983",
+    "Dependencies": [],
+    "Objects": {
+        "1": {
+            "Name": "InputMap",
+            "Type": "pulsar::InputActionMap"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

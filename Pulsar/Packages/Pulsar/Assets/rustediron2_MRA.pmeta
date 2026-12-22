@@ -1,8 +1,12 @@
 {
+    "AssetGuid": "b79f110645729844b27130a7d1d02e2f",
     "Dependencies": [],
-    "ExtraFiles": {},
-    "Guid": "b79f110645729844b27130a7d1d02e2f",
-    "Tags": {},
-    "Type": "pulsar::Texture2D",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "rustediron2_MRA",
+            "Type": "pulsar::Texture2D"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

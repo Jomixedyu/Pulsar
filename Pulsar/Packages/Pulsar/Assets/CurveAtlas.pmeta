@@ -1,8 +1,12 @@
 {
+    "AssetGuid": "c64ab6f8e2ca724e9e630641128808ca",
     "Dependencies": [],
-    "ExtraFiles": {},
-    "Guid": "c64ab6f8e2ca724e9e630641128808ca",
-    "Tags": {},
-    "Type": "pulsar::CurveLinearColorAtlas",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "CurveAtlas",
+            "Type": "pulsar::CurveLinearColorAtlas"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

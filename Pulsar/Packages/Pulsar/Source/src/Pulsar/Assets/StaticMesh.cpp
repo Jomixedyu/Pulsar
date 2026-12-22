@@ -1,7 +1,7 @@
 #include <sstream>
 #include "Assets/StaticMesh.h"
 
-#include <CoreLib.Serialization/ReadWriteArchiveValue.h>
+#include <CoreLib.Serialization/ReadWriteValue.h>
 #include <Pulsar/Rendering/MeshProxy.h>
 #include <Pulsar/Application.h>
 #include <Pulsar/Rendering/RenderThread.h>
@@ -106,32 +106,29 @@ namespace pulsar
         return layout;
     }
 
-    void StaticMesh::Serialize(ser::Archive& s)
+    void StaticMesh::Serialize(SerializeContext& context)
     {
-        base::Serialize(s);
+        auto node = context.Node;
 
-        ser::ArchiveField(s, "MaterialNames", m_materialNames);
-        ser::ArchiveField(s, "Bounds", m_bounds);
+        ser::Field(node, "MaterialNames", m_materialNames);
+        ser::Field(node, "Bounds", m_bounds);
 
-        // vertex data: packed binary, carried by the blob channel
-        ser::ArchiveBlobHandle sectionsBlob;
-        std::vector<uint8_t> packed;
-        if (s.IsWriting())
+        BulkDataPtr bulk;
+        if (node.IsWriting())
         {
             std::stringstream ss;
             sser::ReadWriteStream(ss, true, m_sections);
-            packed.assign(std::istreambuf_iterator<char>(ss), std::istreambuf_iterator<char>{});
-            if (!WriteBlobData(GetAssetGuid(), packed.data(), packed.size(), sectionsBlob))
-            {
-                s.Fail();
-                return;
-            }
+            std::vector<uint8_t> packed(std::istreambuf_iterator<char>(ss), {});
+            bulk = BulkDataManager::Create(std::move(packed), m_sectionsBulkId);
         }
-        const bool sectionsAccepted = ser::ArchiveField(s, "Sections", sectionsBlob);
-        if (s.IsReading() && sectionsAccepted)
+        const bool sectionsAccepted = context.BulkField("Sections", bulk);
+        if (node.IsReading() && sectionsAccepted && !node.HasError())
         {
-            if (ReadBlobData(sectionsBlob, packed))
+            m_sections.clear();
+            if (bulk) m_sectionsBulkId = bulk->GetId();
+            if (bulk && bulk->GetSize())
             {
+                auto packed = bulk->Read();
                 std::stringstream ss;
                 ss.write(reinterpret_cast<const char*>(packed.data()), static_cast<std::streamsize>(packed.size()));
                 sser::ReadWriteStream(ss, false, m_sections);
@@ -139,12 +136,12 @@ namespace pulsar
         }
     }
 
-    ObjectPtr<StaticMesh> StaticMesh::StaticCreate(
+    RCPtr<StaticMesh> StaticMesh::StaticCreate(
         string_view name,
         array_list<StaticMeshSection>&& vertData,
         array_list<string>&& materialNames)
     {
-        auto self = NewAsset<StaticMesh>();
+        auto self = NewObject<StaticMesh>();
         self->SetIndexName(name);
         self->m_sections = std::move(vertData);
         self->m_materialNames = std::move(materialNames);

@@ -1,6 +1,11 @@
 {
-    "m_consumeInput": true,
-    "m_importFiles": [],
-    "m_tags": [],
-    "m_valueType": 3
+    "Objects": {
+        "1": {
+            "m_consumeInput": true,
+            "m_importFiles": [],
+            "m_tags": [],
+            "m_valueType": 3
+        }
+    },
+    "RootObject": 1
 }

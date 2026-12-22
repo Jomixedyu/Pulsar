@@ -1,8 +1,12 @@
 {
+    "AssetGuid": "2c892b287246324b9a476334f676320d",
     "Dependencies": [],
-    "ExtraFiles": {},
-    "Guid": "2c892b287246324b9a476334f676320d",
-    "Tags": {},
-    "Type": "pulsar::StaticMesh",
-    "WeakDependencies": {}
+    "Objects": {
+        "1": {
+            "Name": "Cube",
+            "Type": "pulsar::StaticMesh"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

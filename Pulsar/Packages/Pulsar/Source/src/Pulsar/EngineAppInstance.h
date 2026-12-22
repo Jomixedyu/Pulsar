@@ -37,13 +37,11 @@ namespace pulsar
         virtual std::filesystem::path AppRootDir() override;
         virtual std::filesystem::path GetTempDirectory() override;
         virtual AssetManager* GetAssetManager() override;
-        ser::BlobManager* GetBlobManager() override { return &m_blobManager; }
 
         virtual void OnPreInitialize(gfx::GFXGlobalConfig* cfg) override;
 
     protected:
         World* m_world = nullptr;
-        ser::MemoryBlobManager m_blobManager;
     };
 
 }

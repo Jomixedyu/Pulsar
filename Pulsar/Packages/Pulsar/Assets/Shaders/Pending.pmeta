@@ -1,9 +1,12 @@
 {
-    "ExtraFiles": {},
-    "Guid": "c9f954dfdeb3fd32c6de8c43811fab8b",
-    "Tags": {},
-    "Type": "pulsar::Shader",
-	"Dependencies": [
-		
-	]
+    "AssetGuid": "c9f954dfdeb3fd32c6de8c43811fab8b",
+    "Dependencies": [],
+    "Objects": {
+        "1": {
+            "Name": "Pending",
+            "Type": "pulsar::Shader"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

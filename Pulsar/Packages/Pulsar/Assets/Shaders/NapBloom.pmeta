@@ -1,9 +1,12 @@
 {
-    "ExtraFiles": {},
-    "Guid": "3d47f2eac6514bcb93b695cab220caa9",
-    "Tags": {},
-    "Type": "pulsar::Shader",
-	"Dependencies": [
-		
-	]
+    "AssetGuid": "3d47f2eac6514bcb93b695cab220caa9",
+    "Dependencies": [],
+    "Objects": {
+        "1": {
+            "Name": "NapBloom",
+            "Type": "pulsar::Shader"
+        }
+    },
+    "RootObject": 1,
+    "Tags": []
 }

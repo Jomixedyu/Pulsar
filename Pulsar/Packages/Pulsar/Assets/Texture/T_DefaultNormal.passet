@@ -1,14 +1,15 @@
 {
-    "ChannelCount": 3,
-    "CompressedFormat": "NormalMap_Compressed",
-    "IsCompressedNativeData": true,
-    "Size": {
-        "x": 16,
-        "y": 16
+    "Objects": {
+        "1": {
+            "ChannelCount": 3,
+            "CompressedFormat": "NormalMap_Compressed",
+            "IsCompressedNativeData": true,
+            "Size": {
+                "x": 16,
+                "y": 16
+            },
+            "m_originMemory": "f7b93e73aa7953c492bcd9aa665a9afc"
+        }
     },
-    "m_originMemory": {
-        "Id": "5df5657321cb6c4fbebfab1ec0df6c3a",
-        "Offset": 0,
-        "Size": 103
-    }
+    "RootObject": 1
 }

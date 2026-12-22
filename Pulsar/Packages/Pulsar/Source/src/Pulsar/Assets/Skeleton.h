@@ -25,7 +25,7 @@ namespace pulsar
     public:
         using ThisClass = Skeleton;
 
-        static ObjectPtr<Skeleton> StaticCreate(string_view name, array_list<BoneInfo>&& bones, int32_t rootBoneIndex = 0);
+        static RCPtr<Skeleton> StaticCreate(string_view name, array_list<BoneInfo>&& bones, int32_t rootBoneIndex = 0);
 
         const array_list<BoneInfo>& GetBones()     const { return m_bones; }
         int32_t                     GetBoneCount() const { return (int32_t)m_bones.size(); }
@@ -34,8 +34,7 @@ namespace pulsar
         // 按名字查找骨骼索引，找不到返回 -1
         int32_t FindBoneIndex(const string& name) const;
 
-        void Serialize(ser::Archive& s) override;
-        // Skeleton 不引用其他资产，无需 override OnCollectAssetDependencies
+        void Serialize(SerializeContext& context) override;
 
     private:
         array_list<BoneInfo> m_bones;

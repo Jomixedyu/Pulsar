@@ -43,11 +43,11 @@ namespace pulsar
     public:
         static gfx::GFXVertexLayoutDescription StaticGetVertexLayout();
 
-        virtual void Serialize(ser::Archive& s) override;
+        virtual void Serialize(SerializeContext& context) override;
 
-        static ObjectPtr<SkinnedMesh> StaticCreate(
+        static RCPtr<SkinnedMesh> StaticCreate(
             string_view                      name,
-            ObjectPtr<Skeleton>                  skeleton,
+            RCPtr<Skeleton>                  skeleton,
             array_list<SkinnedMeshSection>&& sections,
             array_list<string>&&             materialNames);
 
@@ -58,8 +58,8 @@ namespace pulsar
         void   DestroyGPUResource() override;
 
         // Skeleton 访问（通过 Skeleton 资产获取骨骼层级）
-        ObjectPtr<Skeleton>    GetSkeleton()    const { return m_skeleton; }
-        void               SetSkeleton(ObjectPtr<Skeleton> sk) { m_skeleton = sk; }
+        RCPtr<Skeleton>    GetSkeleton()    const { return m_skeleton; }
+        void               SetSkeleton(RCPtr<Skeleton> sk) { m_skeleton = sk; }
 
         SkinnedMeshSection&                  GetMeshSection(int i)       { return m_sections[i]; }
         size_t                               GetMeshSectionCount()  const { return m_sections.size(); }
@@ -73,7 +73,8 @@ namespace pulsar
         void CollectObjectReferences(array_list<ObjectHandle>& references) const override;
 
     protected: // serialization data
-        ObjectPtr<Skeleton>               m_skeleton;       // 骨骼层级（独立资产）
+        RCPtr<Skeleton>               m_skeleton;       // 骨骼层级（独立资产）
+        BulkDataId m_sectionsBulkId = BulkDataId::create_new();
         array_list<SkinnedMeshSection> m_sections;
         array_list<string>            m_materialNames;
 

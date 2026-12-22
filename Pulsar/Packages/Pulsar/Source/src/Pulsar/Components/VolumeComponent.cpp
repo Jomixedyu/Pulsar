@@ -15,6 +15,15 @@ namespace pulsar
         m_canDrawGizmo = true;
     }
 
+    void VolumeComponent::Serialize(SerializeContext& context)
+    {
+        base::Serialize(context);
+        if (context.Node.IsWriting() && m_profile && !m_profile->IsPersistent())
+            context.EmbeddedField("m_profile", m_profile);
+        else
+            ser::Field(context.Node, "m_profile", m_profile);
+    }
+
     void VolumeComponent::CollectObjectReferences(array_list<ObjectHandle>& references) const
     {
         base::CollectObjectReferences(references);
@@ -119,7 +128,7 @@ namespace pulsar
         base::EndComponent();
     }
 
-    void VolumeComponent::SetProfile(const ObjectPtr<VolumeProfile>& profile)
+    void VolumeComponent::SetProfile(const RCPtr<VolumeProfile>& profile)
     {
         if (m_profile == profile)
             return;

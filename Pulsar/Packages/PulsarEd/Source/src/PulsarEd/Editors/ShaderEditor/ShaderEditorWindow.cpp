@@ -41,7 +41,7 @@ namespace pulsared
                         const auto ctx = ctxs->FindContext<AssetEditorMenuContext>();
                         if (!ctx)
                             return;
-                        if (const ObjectPtr<Shader> shader = cast<Shader>(ctx->Asset))
+                        if (const RCPtr<Shader> shader = cast<Shader>(ctx->Asset.Lock()))
                         {
                             // TODO: 迁移到新的 ShaderInstanceCache 编译流程
                         }
@@ -82,13 +82,13 @@ namespace pulsared
         static MenuInit _MenuInit_;
         base::OnDrawImGui(dt);
 
-        ObjectPtr<Shader> shader = cast<Shader>(m_assetObject);
+        RCPtr<Shader> shader = cast<Shader>(m_assetObject);
         if (PImGui::PropertyGroup("Shader"))
         {
             PImGui::ObjectFieldProperties(
-                BoxingObjectPtrBase::StaticType(),
+                BoxingRCPtrBase::StaticType(),
                 m_assetObject->GetType(),
-                mkbox(ObjectPtrBase(m_assetObject.GetHandle())).get(),
+                mkbox(static_cast<const RCPtrBase&>(m_assetObject)).get(),
                 m_assetObject.GetPtr());
         }
     }

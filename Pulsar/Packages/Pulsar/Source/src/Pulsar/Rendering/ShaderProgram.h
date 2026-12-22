@@ -1,4 +1,6 @@
 #pragma once
+#include <vector>
+#include <cstdint>
 #include <Pulsar/Rendering/ShaderPropertyLayout.h>
 
 #include <gfx/GFXGpuProgram.h>
@@ -7,7 +9,6 @@
 #include <CoreLib/Guid.h>
 
 #include <string>
-#include <vector>
 #include <functional>
 
 namespace pulsar

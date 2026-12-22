@@ -7,7 +7,7 @@ namespace pulsared
 
     StdEditCameraControllerComponent::StdEditCameraControllerComponent()
     {
-        m_flags |= OF_NoPack;
+        m_flags |= OF_Transient;
         m_saved3d.ProjectionMode = CaptureProjectionMode::Perspective;
         m_saved2d.ProjectionMode = CaptureProjectionMode::Orthographic;
         m_saved2d.CamPos.z = -100;

@@ -3,13 +3,14 @@
 #include "TransformUtil.h"
 
 #include <Pulsar/Node.h>
+#include <Pulsar/Assets/NodeCollection.h>
 
 namespace pulsar
 {
-    void TransformComponent::Serialize(ser::Archive& s)
+    void TransformComponent::Serialize(SerializeContext& context)
     {
-        // m_parent/m_children 是 SceneObjectPtr，自动序列化为 asset_guid;scene_guid
-        base::Serialize(s);
+        base::Serialize(context);
+        SerializeSceneObjectList(context.Node, "m_children", m_children);
     }
     ObjectPtr<TransformComponent> TransformComponent::FindByName(string_view name) const
     {
@@ -158,7 +159,7 @@ namespace pulsar
         : m_localToWorldMatrix{1.f}, m_worldToLocalMatrix{1.f},
           m_scale(1.f, 1.f, 1.f)
     {
-        m_children = mksptr(new List<SceneObjectPtr<TransformComponent>>);
+        m_children = mksptr(new List<ObjectPtr<TransformComponent>>);
     }
     void TransformComponent::BeginComponent()
     {
@@ -252,31 +253,34 @@ namespace pulsar
         }
     }
 
-    void TransformComponent::SetParent(SceneObjectPtr<TransformComponent> parent)
+    bool TransformComponent::SetParent(ObjectPtr<TransformComponent> parent)
     {
-        if (m_parent == parent)
+        if (parent.IsMissing()) return false;
+        if (m_parent == parent) return true;
+
+        auto node = GetNode();
+        auto* collection = node ? node->GetOwnerNodeCollection() : nullptr;
+        if (parent)
         {
-            return;
+            auto parent_node = parent->GetNode();
+            if (!node || !parent_node || parent_node->GetOwnerNodeCollection() != collection) return false;
+            if (node->HasObjectFlags(OF_Destroying) || parent_node->HasObjectFlags(OF_Destroying)) return false;
+            for (auto ancestor = parent; ancestor; ancestor = ancestor->GetParent())
+                if (ancestor.GetPtr() == this) return false;
         }
 
-        if (m_parent)
-        {
-            SceneObjectPtr<TransformComponent> selfScenePtr = self_ptr();
-            auto it = std::ranges::find(*m_parent->m_children, selfScenePtr);
-            if (it != m_parent->m_children->end())
-            {
-                m_parent->m_children->erase(it);
-            }
-        }
+        const bool destroying = !node || node->HasObjectFlags(OF_Destroying);
+        const bool update_active = !destroying && node->IsBegun();
+        const bool was_active = update_active && node->GetIsActive();
+        if (m_parent) std::erase(*m_parent->m_children, self_ptr());
+        else if (collection) collection->UnregisterRootNode(node);
 
         m_parent = parent;
+        if (m_parent) m_parent->m_children->push_back(self_ptr());
+        else if (collection && !destroying) collection->RegisterRootNode(node);
 
-        if (m_parent)
-        {
-            SceneObjectPtr<TransformComponent> selfScenePtr = self_ptr();
-            m_parent->m_children->push_back(selfScenePtr);
-        }
-
-        MakeTransformChanged();
+        if (update_active && was_active != node->GetIsActive()) node->OnParentActiveChanged();
+        if (!destroying) MakeTransformChanged();
+        return true;
     }
 } // namespace pulsar

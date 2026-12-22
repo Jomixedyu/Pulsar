@@ -1,9 +1,10 @@
 #pragma once
+#include <vector>
+#include <cstdint>
 
 #include <gfx/GFXTexture.h>
 
 #include <atomic>
-#include <vector>
 
 namespace pulsar::rendering
 {
@@ -24,6 +25,7 @@ namespace pulsar::rendering
                   const gfx::GFXSamplerConfig& sampler,
                   std::vector<uint8_t> data);
         void InitCube(int32_t size, const gfx::GFXSamplerConfig& sampler);
+        void UpdateSampler(const gfx::GFXSamplerConfig& sampler);
         void Release();
 
         bool IsInitialized() const { return m_initialized; }
